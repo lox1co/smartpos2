@@ -18,9 +18,10 @@ _Pipeline reducido (ver `.claude/rules/orchestration.md`). Remoto: `github.com/l
 - **Listo cuando**: `pnpm typecheck && pnpm lint && pnpm arch && pnpm test` pasan, CI en verde y la app abre en un emulador Android.
 
 ## Fase 1 — `packages/core` y `packages/contracts` (TDD)
-- [ ] core: dinero (Intl), cantidades en milésimas, impuestos (incluido/no incluido), descuentos prorrateados, redondeo en efectivo, costo promedio ponderado
-- [ ] contracts (Zod): config regional (incl. `variantsEnabled`), producto y **variante**, venta (con `flags`/`TOTAL_MISMATCH`), pagos, devolución, crédito, ajuste, conteo, compra, turno, eventos de sync, `Page<T>`, `PullResponse`
-- [ ] Casos: PEN 18 % incluido/no incluido, CLP sin decimales, tasa 0, pesables, descuento global prorrateado, redondeo, pagos mixtos, devoluciones parciales
+- [x] core: dinero (Intl), cantidades en milésimas, impuestos (incluido/no incluido), descuentos prorrateados, redondeo en efectivo, costo promedio ponderado
+- [x] contracts (Zod): config regional (incl. `variantsEnabled`), producto y **variante**, venta (con `flags`/`TOTAL_MISMATCH`), pagos, devolución, crédito, ajuste, conteo, compra, turno, eventos de sync, `Page<T>`, `PullResponse`
+- [x] Casos: PEN 18 % incluido/no incluido, CLP sin decimales, tasa 0, pesables, descuento global prorrateado, redondeo, pagos mixtos, devoluciones parciales
+  - Nota (cierre): cobertura de core 100 %; contratos en TS directo (sin paso de build); decisiones en `docs/decisions/0006-reglas-numericas-y-contratos-fase-1.md`.
 - **Listo cuando**: cobertura de core > 95 % y contratos como TS directo (sin paso de build).
 
 ## Fase 2 — Backend base
