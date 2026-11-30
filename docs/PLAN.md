@@ -6,15 +6,15 @@ Lee antes de cada fase: `docs/PRD.md`, `docs/POLICIES.md`, `docs/DOMAIN.md` y lo
 
 ## Fase 0 — Cimientos del repo
 _Pipeline reducido (ver `.claude/rules/orchestration.md`). Remoto: `github.com/lox1co/smartpos2`._
-- [ ] **Git primero** (git-flow-manager): `git init -b main`, commit inicial con este kit, rama `develop`, rama `chore/repo-setup`
-- [ ] Node 26: `engines.node` `>=26.13 <27` y `packageManager: "pnpm@<versión verificada>"` en el `package.json` raíz (coherente con `.nvmrc` y `templates/backend.Dockerfile`); `@types/node` 26
-- [ ] pnpm + Turborepo (`apps/*`, `packages/*`), `tsconfig.base.json` estricto, Biome, `.npmrc` (`node-linker=hoisted` si Metro lo requiere)
-- [ ] Husky + commitlint + lint-staged (ver `docs/GIT.md`); `node scripts/git/selftest.mjs` en verde
-- [ ] `apps/mobile` con `create-expo-app` en el SDK estable más nuevo (hoy 58), Expo Router, **development build** Android, nombre `smartpos` y `android.package` `com.loxico.smartpos`; copiar `templates/eas.json`; `expo-sqlite` con FTS habilitado
-- [ ] `apps/backend` NestJS + nestjs-zod; `docker-compose.yml` (PostgreSQL 16; en local se usará cuando haya Docker — la Fase 0 no lo requiere para cerrar); copiar `templates/backend.Dockerfile`
-- [ ] `dependency-cruiser` con reglas de capas (skill `clean-architecture`) → `pnpm arch`
-- [ ] Una sola versión de React / React Native en todo el workspace
-- [ ] GitHub: ramas protegidas, secretos (`EXPO_TOKEN`), CI/Build/Issues activos (`.github/`), scripts raíz `seed:test`/`seed:demo`/`seed:perf` (ver `tools/seed/README.md`) y `pnpm seed:test` genera un dataset en `tools/seed/out/` (ignorado por git)
+- [x] **Git primero** (git-flow-manager): `git init -b main`, commit inicial con este kit, rama `develop`, rama `chore/repo-setup`
+- [x] Node 26: `engines.node` `>=26.13 <27` y `packageManager: "pnpm@<versión verificada>"` en el `package.json` raíz (coherente con `.nvmrc` y `templates/backend.Dockerfile`); `@types/node` 26
+- [x] pnpm + Turborepo (`apps/*`, `packages/*`), `tsconfig.base.json` estricto, Biome, `.npmrc` (`node-linker=hoisted` si Metro lo requiere)
+- [x] Husky + commitlint + lint-staged (ver `docs/GIT.md`); `node scripts/git/selftest.mjs` en verde
+- [x] `apps/mobile` con `create-expo-app` en el SDK estable más nuevo (hoy 58), Expo Router, **development build** Android, nombre `smartpos` y `android.package` `com.loxico.smartpos`; copiar `templates/eas.json`; `expo-sqlite` con FTS habilitado
+- [x] `apps/backend` NestJS + nestjs-zod; `docker-compose.yml` (PostgreSQL 16; en local se usará cuando haya Docker — la Fase 0 no lo requiere para cerrar); copiar `templates/backend.Dockerfile`
+- [x] `dependency-cruiser` con reglas de capas (skill `clean-architecture`) → `pnpm arch`
+- [x] Una sola versión de React / React Native en todo el workspace
+- [ ] GitHub: ramas protegidas, secretos (`EXPO_TOKEN`), CI/Build/Issues activos (`.github/`), scripts raíz `seed:test`/`seed:demo`/`seed:perf` (ver `tools/seed/README.md`) y `pnpm seed:test` genera un dataset en `tools/seed/out/` (ignorado por git) (hecho: scripts `seed:*`, CI en verde en el PR #6, protección de `main`/`develop`; pendiente: `EXPO_TOKEN`/EAS y Build por decisión del usuario)
 - **Listo cuando**: `pnpm typecheck && pnpm lint && pnpm arch && pnpm test` pasan, CI en verde y la app abre en un emulador Android.
 
 ## Fase 1 — `packages/core` y `packages/contracts` (TDD)

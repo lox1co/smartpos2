@@ -10,6 +10,7 @@ coverage/
 .expo/
 apps/mobile/android/
 apps/mobile/ios/
+apps/mobile/expo-env.d.ts
 *.apk
 *.aab
 *.keystore
@@ -20,6 +21,13 @@ apps/mobile/ios/
 .env.*
 !.env.example
 **/secrets/
+*.pem
+*.p8
+*.p12
+*.key
+credentials.json
+google-services.json
+*service-account*.json
 
 # Datos de prueba generados
 tools/seed/out/
