@@ -29,6 +29,7 @@ Expo SDK estable más nuevo: **58** (`expo@58.1.0`, RN 0.88, React 19.3.0, compi
 - security-reviewer (vuelta 1): CHANGES_REQUESTED. B1 Postgres expuesto en 0.0.0.0 → corregido a `127.0.0.1` (e2e 2/2). B2 Android `allowBackup` + permisos de plantilla → ui-engineer. `.gitignore` ampliado (pem/p8/p12/key, credentials.json, google-services.json, service accounts).
 - **Build Android en Windows (reproducible)**: plugin `apps/mobile/plugins/with-windows-cmake.js` (solo `win32`; forzar `SMARTPOS_WINDOWS_CMAKE=1|0`) fija `android.cmakeVersion=4.1.2` (propiedad global de `expo-root-project`) y `-DCMAKE_POLICY_VERSION_MINIMUM=3.5` en todos los modulos. Requiere `sdkmanager "cmake;4.1.2"`. Sin `local.properties` ni variables de entorno; verificado: prebuild --clean + `pnpm --filter mobile android` OK. `android/` esta ignorado y EAS (Linux) hace su propio prebuild.
 - Instalaciones de apps en **serie** (backend → mobile) para no pisar `pnpm-lock.yaml`/`node_modules`.
+- qa-verifier APPROVE; security-reviewer APPROVE (vuelta 2).
 
 ## Pendientes para fases siguientes (de security-reviewer, Fase 0)
 - **Fase 2 backend**: `APP_GUARD` deny-by-default con `@Public()` solo en auth/health; `ThrottlerModule` + `trust proxy` (Coolify), límites estrictos en login/refresh/PIN; `DATABASE_URL` y secretos JWT obligatorios en producción (`superRefine`); todo `@Body/@Query/@Param` con `createZodDto` + `ZodSerializerInterceptor`; límite de tamaño de body; filtro global de errores con códigos estables y sin stack; logger con redacción (`authorization`, `password`, `pin`, `refreshToken`); `tenantId` del token, nunca del body; `.catch` en `main()`. CORS apagado o con lista explícita.
@@ -37,3 +38,5 @@ Expo SDK estable más nuevo: **58** (`expo@58.1.0`, RN 0.88, React 19.3.0, compi
 - **Fase 4/10**: añadir `CAMERA` y `BLUETOOTH_CONNECT/SCAN` (`neverForLocation`) solo cuando lleguen esas funciones.
 - **CI/supply chain**: fijar acciones de terceros por SHA (sobre todo `build.yml`), `eas-version` fijo, `issues.yml` con lista cerrada de áreas, proteger tags `v*`, considerar `minimumReleaseAge` en `pnpm-workspace.yaml`.
 - **Decisión del usuario pendiente**: acotar `Bash(pnpm *)` y `Bash(docker compose *)` en `.claude/settings.json` (permiten leer `.env` saltando la regla de Read) y cubrir variantes `.env.prod/.env.dev/.env.backup`.
+- Fase 11: confirmar que el AAB/APK release no trae `SYSTEM_ALERT_WINDOW` (`aapt dump permissions`).
+- El config plugin `with-windows-cmake` hace que `android/` generado dependa del SO; aceptable mientras `android/` siga ignorado.
