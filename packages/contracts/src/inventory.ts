@@ -1,8 +1,10 @@
 import { z } from 'zod';
 import {
+  ClientIdSchema,
   EpochMsSchema,
   IdSchema,
   MinorSchema,
+  plainText,
   QtyMilliSchema,
   ReasonTextSchema,
   SignedQtyMilliSchema,
@@ -32,36 +34,62 @@ export const StockMovementTypeSchema = z.enum([
 ]);
 export type StockMovementType = z.infer<typeof StockMovementTypeSchema>;
 
-export const StockMovementSchema = z.object({
-  id: IdSchema,
-  variantId: IdSchema,
-  productId: IdSchema,
-  type: StockMovementTypeSchema,
-  qtyMilli: SignedQtyMilliSchema,
-  unitCost: MinorSchema.optional(),
-  refId: IdSchema.optional(),
-  at: EpochMsSchema,
-});
+/** Signo estricto por tipo (Q2a). El resto (ADJ_COUNT, ADJ_ERROR, ADJ_OTHER) admite cualquier signo != 0. */
+const NEGATIVE_TYPES: readonly string[] = [
+  'SALE',
+  'RETURN_SUPPLIER',
+  'ADJ_DAMAGE',
+  'ADJ_EXPIRED',
+  'ADJ_LOSS',
+  'ADJ_INTERNAL_USE',
+];
+const POSITIVE_TYPES: readonly string[] = ['OPENING', 'PURCHASE', 'SALE_VOID', 'RETURN_CUSTOMER'];
+
+function signMatchesType(type: string, qtyMilli: number): boolean {
+  if (NEGATIVE_TYPES.includes(type)) return qtyMilli < 0;
+  if (POSITIVE_TYPES.includes(type)) return qtyMilli > 0;
+  return qtyMilli !== 0;
+}
+
+const SIGN_ISSUE = {
+  message: 'El signo de la cantidad no corresponde al tipo',
+  path: ['qtyMilli'],
+};
+
+export const StockMovementSchema = z
+  .object({
+    id: IdSchema,
+    variantId: IdSchema,
+    productId: IdSchema,
+    type: StockMovementTypeSchema,
+    qtyMilli: SignedQtyMilliSchema,
+    unitCost: MinorSchema.optional(),
+    refId: IdSchema.optional(),
+    at: EpochMsSchema,
+  })
+  .refine((m) => signMatchesType(m.type, m.qtyMilli), SIGN_ISSUE);
 export type StockMovement = z.infer<typeof StockMovementSchema>;
 
-export const StockAdjustmentSchema = z.object({
-  id: IdSchema,
-  variantId: IdSchema,
-  productId: IdSchema,
-  type: AdjustmentTypeSchema,
-  qtyMilli: SignedQtyMilliSchema,
-  note: ReasonTextSchema,
-  userId: IdSchema,
-  approvedBy: IdSchema.optional(),
-  at: EpochMsSchema,
-});
+export const StockAdjustmentSchema = z
+  .object({
+    id: ClientIdSchema,
+    variantId: IdSchema,
+    productId: IdSchema,
+    type: AdjustmentTypeSchema,
+    qtyMilli: SignedQtyMilliSchema,
+    note: ReasonTextSchema,
+    userId: IdSchema,
+    approvedBy: IdSchema.optional(),
+    at: EpochMsSchema,
+  })
+  .refine((a) => signMatchesType(a.type, a.qtyMilli), SIGN_ISSUE);
 export type StockAdjustment = z.infer<typeof StockAdjustmentSchema>;
 
 export const SupplierSchema = z
   .object({
     id: IdSchema,
-    name: z.string().trim().min(1).max(120),
-    phone: z.string().min(1).max(32).optional(),
+    name: plainText(1, 120),
+    phone: plainText(1, 32).optional(),
   })
   .extend(SyncMetaSchema.shape);
 export type Supplier = z.infer<typeof SupplierSchema>;
@@ -76,9 +104,9 @@ export const PurchaseItemSchema = z.object({
 export type PurchaseItem = z.infer<typeof PurchaseItemSchema>;
 
 export const PurchaseSchema = z.object({
-  id: IdSchema,
+  id: ClientIdSchema,
   supplierId: IdSchema.optional(),
-  documentRef: z.string().min(1).max(60).optional(),
+  documentRef: plainText(1, 60).optional(),
   items: z.array(PurchaseItemSchema).min(1).max(500),
   receivedBy: IdSchema,
   receivedAt: EpochMsSchema,

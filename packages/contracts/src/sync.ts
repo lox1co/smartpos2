@@ -8,7 +8,7 @@ import {
 } from './catalog';
 import { CustomerSchema } from './customer';
 import { PurchaseSchema, StockAdjustmentSchema } from './inventory';
-import { CursorQuerySchema } from './pagination';
+import { CursorQuerySchema, type Page, pageSchema } from './pagination';
 import { PaymentKindSchema, PaymentMethodSchema } from './payment';
 import {
   ClientIdSchema,
@@ -50,21 +50,41 @@ export const SaleVoidedSchema = z.object({
   voidedAt: EpochMsSchema,
 });
 
-export const CustomerPaymentRecordedSchema = z.object({
-  id: IdSchema,
-  customerId: IdSchema,
-  amount: PositiveMinorSchema,
-  methodId: IdSchema,
-  kind: PaymentKindSchema,
-  reference: ReferenceSchema.optional(),
-  shiftId: IdSchema.optional(),
-  at: EpochMsSchema,
-});
+export const CustomerPaymentRecordedSchema = z
+  .object({
+    id: ClientIdSchema,
+    customerId: IdSchema,
+    amount: PositiveMinorSchema,
+    methodId: IdSchema,
+    kind: PaymentKindSchema,
+    reference: ReferenceSchema.optional(),
+    shiftId: IdSchema.optional(),
+    at: EpochMsSchema,
+  })
+  // Un abono al fiado no se paga con fiado.
+  .refine((p) => p.kind !== 'STORE_CREDIT', {
+    message: 'Un abono no puede ser STORE_CREDIT',
+    path: ['kind'],
+  });
 
-export const ProductUpsertedSchema = z.object({
-  product: ProductSchema,
-  variants: z.array(ProductVariantSchema).min(1).max(500),
-});
+export const ProductUpsertedSchema = z
+  .object({
+    product: ProductSchema,
+    variants: z.array(ProductVariantSchema).min(1).max(500),
+  })
+  .superRefine((p, ctx) => {
+    const issue = (message: string) =>
+      ctx.addIssue({ code: 'custom', message, path: ['variants'] });
+    if (p.variants.filter((v) => v.isDefault).length !== 1) {
+      issue('Debe haber exactamente una variante por defecto');
+    }
+    if (p.variants.some((v) => v.productId !== p.product.id)) {
+      issue('Las variantes deben pertenecer al producto');
+    }
+    if (new Set(p.variants.map((v) => v.id)).size !== p.variants.length) {
+      issue('Ids de variante repetidos');
+    }
+  });
 
 // Sin tenantId/storeId: salen del token de autenticación.
 function envelope<T extends SyncEventType, P extends z.ZodType>(type: T, payload: P) {
@@ -146,10 +166,6 @@ export const PullQuerySchema = CursorQuerySchema.extend({
 export type PullQuery = z.infer<typeof PullQuerySchema>;
 
 export function pullResponseSchema<T extends z.ZodType>(item: T) {
-  return z.object({
-    items: z.array(item),
-    nextCursor: z.string().nullable(),
-    serverTime: EpochMsSchema,
-  });
+  return pageSchema(item).extend({ serverTime: EpochMsSchema });
 }
-export type PullResponse<T> = { items: T[]; nextCursor: string | null; serverTime: number };
+export type PullResponse<T> = Page<T> & { serverTime: number };

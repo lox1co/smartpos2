@@ -63,6 +63,7 @@ const sale = {
   items: [
     {
       id: id(20),
+      lineNo: 1,
       productId: id(1),
       variantId: id(2),
       name: 'Arroz',
@@ -173,6 +174,60 @@ describe('SyncEventSchema', () => {
       ).success,
     ).toBe(false);
   });
+  it('CUSTOMER_PAYMENT_RECORDED: id v7 y nunca STORE_CREDIT (un abono no se paga con fiado)', () => {
+    const payload = {
+      id: id(60),
+      customerId: id(7),
+      amount: 500,
+      methodId: id(31),
+      kind: 'CASH',
+      at: 1,
+    };
+    expect(
+      SyncEventSchema.safeParse(
+        envelope('CUSTOMER_PAYMENT_RECORDED', {
+          ...payload,
+          id: '550e8400-e29b-41d4-a716-446655440000',
+        }),
+      ).success,
+    ).toBe(false);
+    expect(
+      SyncEventSchema.safeParse(
+        envelope('CUSTOMER_PAYMENT_RECORDED', { ...payload, kind: 'STORE_CREDIT' }),
+      ).success,
+    ).toBe(false);
+    for (const kind of ['YAPE', 'PLIN', 'TRANSFER', 'CARD_DEBIT', 'OTHER']) {
+      expect(
+        SyncEventSchema.safeParse(envelope('CUSTOMER_PAYMENT_RECORDED', { ...payload, kind }))
+          .success,
+      ).toBe(true);
+    }
+  });
+  describe('PRODUCT_UPSERTED: coherencia producto/variantes', () => {
+    const upsert = (variants: unknown[], p: unknown = product) =>
+      SyncEventSchema.safeParse(envelope('PRODUCT_UPSERTED', { product: p, variants })).success;
+    const v2 = { ...variant, id: id(3), isDefault: false };
+
+    it('exactamente una variante por defecto: válido', () => {
+      expect(upsert([variant, v2])).toBe(true);
+    });
+    it('ninguna variante por defecto: inválido', () => {
+      expect(upsert([{ ...variant, isDefault: false }])).toBe(false);
+      expect(upsert([{ ...variant, isDefault: false }, v2])).toBe(false);
+    });
+    it('dos variantes por defecto: inválido', () => {
+      expect(upsert([variant, { ...v2, isDefault: true }])).toBe(false);
+    });
+    it('variante de otro producto: inválido', () => {
+      expect(upsert([variant, { ...v2, productId: id(99) }])).toBe(false);
+    });
+    it('ids de variante repetidos: inválido', () => {
+      expect(upsert([variant, { ...v2, id: variant.id }])).toBe(false);
+    });
+    it('sin variantes: inválido', () => {
+      expect(upsert([])).toBe(false);
+    });
+  });
   it('PRODUCT_UPSERTED con producto y variantes', () => {
     expect(
       SyncEventSchema.safeParse(envelope('PRODUCT_UPSERTED', { product, variants: [variant] }))
@@ -254,6 +309,63 @@ describe('pull', () => {
   });
   it('PULL_ITEM_SCHEMAS tiene un schema por colección', () => {
     expect(Object.keys(PULL_ITEM_SCHEMAS).sort()).toEqual([...COLLECTIONS].sort());
+  });
+  describe('cada esquema de PULL_ITEM_SCHEMAS conserva updatedAt y deletedAt', () => {
+    const gone = { updatedAt: 7, deletedAt: 9 };
+    const fixtures: Record<string, unknown> = {
+      store: {
+        id: id(2),
+        name: 'Bodega Central',
+        country: 'PE',
+        currency: 'PEN',
+        locale: 'es-PE',
+        timezone: 'America/Lima',
+        pricesIncludeTax: true,
+        taxLabel: 'IGV',
+        defaultTaxRateId: id(4),
+        cashRoundingMinor: 10,
+        cashRoundingMode: 'DOWN',
+        allowNegativeStock: false,
+        variantsEnabled: false,
+        discountLimitCashierBp: 500,
+        returnWindowDays: 7,
+        adjustmentApprovalThreshold: 10000,
+        cashDifferenceThreshold: 500,
+        receiptFooter: '',
+        receiptWidth: 80,
+        ...gone,
+      },
+      taxRates: { id: id(4), name: 'IGV', rateBp: 1800, exempt: false, ...gone },
+      paymentMethods: {
+        id: id(31),
+        kind: 'YAPE',
+        label: 'Yape',
+        enabled: true,
+        requiresReference: true,
+        sortOrder: 1,
+        ...gone,
+      },
+      units: { id: id(3), code: 'KG', name: 'Kilogramo', allowsFraction: true, ...gone },
+      categories: { id: id(8), name: 'Abarrotes', ...gone },
+      products: { ...product, ...gone },
+      productVariants: { ...variant, ...gone },
+      customers: {
+        id: id(7),
+        name: 'María',
+        creditLimit: 0,
+        active: true,
+        ...gone,
+      },
+      users: { id: id(5), name: 'Ana', role: 'CASHIER', active: true, ...gone },
+    };
+
+    it.each(COLLECTIONS)('%s', (collection) => {
+      const schema = PULL_ITEM_SCHEMAS[collection as keyof typeof PULL_ITEM_SCHEMAS];
+      const parsed = schema.safeParse(fixtures[collection]);
+      expect(parsed.success).toBe(true);
+      if (!parsed.success) return;
+      expect(parsed.data).toMatchObject({ updatedAt: 7, deletedAt: 9 });
+    });
   });
   it('PullQuerySchema: colección + cursor + limit con default 500', () => {
     expect(PullQuerySchema.parse({ collection: 'products' })).toMatchObject({
