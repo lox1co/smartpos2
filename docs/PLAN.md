@@ -14,7 +14,7 @@ _Pipeline reducido (ver `.claude/rules/orchestration.md`). Remoto: `github.com/l
 - [x] `apps/backend` NestJS + nestjs-zod; `docker-compose.yml` (PostgreSQL 16; en local se usará cuando haya Docker — la Fase 0 no lo requiere para cerrar); copiar `templates/backend.Dockerfile`
 - [x] `dependency-cruiser` con reglas de capas (skill `clean-architecture`) → `pnpm arch`
 - [x] Una sola versión de React / React Native en todo el workspace
-- [ ] GitHub: ramas protegidas, secretos (`EXPO_TOKEN`), CI/Build/Issues activos (`.github/`), scripts raíz `seed:test`/`seed:demo`/`seed:perf` (ver `tools/seed/README.md`) y `pnpm seed:test` genera un dataset en `tools/seed/out/` (ignorado por git) (scripts `seed:*` hechos; pendiente: CI en verde en el PR, protección de ramas, `EXPO_TOKEN`/EAS por decisión del usuario)
+- [ ] GitHub: ramas protegidas, secretos (`EXPO_TOKEN`), CI/Build/Issues activos (`.github/`), scripts raíz `seed:test`/`seed:demo`/`seed:perf` (ver `tools/seed/README.md`) y `pnpm seed:test` genera un dataset en `tools/seed/out/` (ignorado por git) (hecho: scripts `seed:*`, CI en verde en el PR #6, protección de `main`/`develop`; pendiente: `EXPO_TOKEN`/EAS y Build por decisión del usuario)
 - **Listo cuando**: `pnpm typecheck && pnpm lint && pnpm arch && pnpm test` pasan, CI en verde y la app abre en un emulador Android.
 
 ## Fase 1 — `packages/core` y `packages/contracts` (TDD)
