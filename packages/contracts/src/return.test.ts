@@ -7,7 +7,9 @@ import {
 } from './return';
 
 const id = (n: number) => `01890a5d-ac96-774b-bcce-${n.toString(16).padStart(12, '0')}`;
+const V4 = '550e8400-e29b-41d4-a716-446655440000';
 
+/** Ítem de una devolución con ticket: referencia la línea vendida (hereda costo y tasa). */
 const item = {
   id: id(20),
   saleItemId: id(21),
@@ -20,6 +22,14 @@ const item = {
   gross: 1000,
 };
 
+/** Ítem de una devolución sin ticket: lleva su propio costo y tasa, sin saleItemId. */
+const looseItem = (() => {
+  const { saleItemId, ...rest } = item;
+  return { ...rest, unitCost: 700, taxRateBp: 1800 };
+})();
+
+const refund = { id: id(30), methodId: id(31), kind: 'CASH', amount: 1000 };
+
 const ret = {
   id: id(100),
   number: 'A01-000007',
@@ -28,11 +38,16 @@ const ret = {
   userId: id(5),
   reason: 'DEFECTIVE',
   items: [item],
-  refunds: [{ id: id(30), methodId: id(31), kind: 'CASH', amount: 1000 }],
+  refunds: [refund],
   refundTotal: 1000,
   roundingAdjustment: 0,
   createdAt: 1764374400000,
 };
+
+const noTicket = (() => {
+  const { saleId, ...rest } = ret;
+  return { ...rest, items: [looseItem], approvedBy: id(9) };
+})();
 
 describe('enums', () => {
   it('ReturnReasonSchema (5)', () => {
@@ -47,7 +62,8 @@ describe('enums', () => {
 });
 
 describe('ReturnItemSchema', () => {
-  it('válido', () => expect(ReturnItemSchema.safeParse(item).success).toBe(true));
+  it('válido (con ticket)', () => expect(ReturnItemSchema.safeParse(item).success).toBe(true));
+  it('válido (sin ticket)', () => expect(ReturnItemSchema.safeParse(looseItem).success).toBe(true));
   it('SHRINK válido', () =>
     expect(ReturnItemSchema.safeParse({ ...item, destination: 'SHRINK' }).success).toBe(true));
   it('destino inválido', () =>
@@ -56,38 +72,88 @@ describe('ReturnItemSchema', () => {
     expect(ReturnItemSchema.safeParse({ ...item, qtyMilli: 0 }).success).toBe(false));
   it('importes no enteros inválidos', () =>
     expect(ReturnItemSchema.safeParse({ ...item, gross: 10.5 }).success).toBe(false));
+  it('el id debe ser uuid v7 (se crea en el cliente)', () => {
+    expect(ReturnItemSchema.safeParse({ ...item, id: V4 }).success).toBe(false);
+  });
+  it('unitCost y taxRateBp con rangos', () => {
+    expect(ReturnItemSchema.safeParse({ ...looseItem, taxRateBp: 10001 }).success).toBe(false);
+    expect(ReturnItemSchema.safeParse({ ...looseItem, unitCost: -1 }).success).toBe(false);
+  });
 });
 
-describe('ReturnSchema', () => {
+describe('ReturnSchema con ticket (saleId)', () => {
   it('válida', () => expect(ReturnSchema.safeParse(ret).success).toBe(true));
-  it('sin saleId (autorizada por gerente) es válida', () => {
-    const { saleId, ...rest } = ret;
-    expect(ReturnSchema.safeParse({ ...rest, approvedBy: id(9) }).success).toBe(true);
+  it('todos los ítems deben llevar saleItemId', () => {
+    const { saleItemId, ...loose } = item;
+    expect(ReturnSchema.safeParse({ ...ret, items: [loose] }).success).toBe(false);
+    expect(ReturnSchema.safeParse({ ...ret, items: [item, loose] }).success).toBe(false);
   });
+  it('ningún ítem puede llevar unitCost ni taxRateBp (se heredan de la venta)', () => {
+    expect(ReturnSchema.safeParse({ ...ret, items: [{ ...item, unitCost: 700 }] }).success).toBe(
+      false,
+    );
+    expect(ReturnSchema.safeParse({ ...ret, items: [{ ...item, taxRateBp: 1800 }] }).success).toBe(
+      false,
+    );
+  });
+  it('no exige approvedBy', () => {
+    expect(ReturnSchema.safeParse(ret).success).toBe(true);
+  });
+  it('roundingAdjustment con signo (devolución total en efectivo)', () => {
+    expect(ReturnSchema.safeParse({ ...ret, roundingAdjustment: -7 }).success).toBe(true);
+  });
+  it('reembolso a crédito de tienda permitido', () => {
+    const refunds = [{ ...refund, kind: 'STORE_CREDIT' }];
+    expect(ReturnSchema.safeParse({ ...ret, refunds }).success).toBe(true);
+  });
+});
+
+describe('ReturnSchema sin ticket (sin saleId, autorizada por gerente)', () => {
+  it('válida', () => expect(ReturnSchema.safeParse(noTicket).success).toBe(true));
+  it('exige approvedBy', () => {
+    const { approvedBy, ...rest } = noTicket;
+    expect(ReturnSchema.safeParse(rest).success).toBe(false);
+  });
+  it('ningún ítem puede llevar saleItemId', () => {
+    expect(
+      ReturnSchema.safeParse({ ...noTicket, items: [{ ...looseItem, saleItemId: id(21) }] })
+        .success,
+    ).toBe(false);
+  });
+  it('todos los ítems deben llevar unitCost y taxRateBp', () => {
+    const { unitCost, ...noCost } = looseItem;
+    const { taxRateBp, ...noRate } = looseItem;
+    expect(ReturnSchema.safeParse({ ...noTicket, items: [noCost] }).success).toBe(false);
+    expect(ReturnSchema.safeParse({ ...noTicket, items: [noRate] }).success).toBe(false);
+    expect(ReturnSchema.safeParse({ ...noTicket, items: [looseItem, noCost] }).success).toBe(false);
+  });
+  it('roundingAdjustment debe ser 0 (el redondeo es solo de devolución total con ticket)', () => {
+    expect(ReturnSchema.safeParse({ ...noTicket, roundingAdjustment: -7 }).success).toBe(false);
+    expect(ReturnSchema.safeParse({ ...noTicket, roundingAdjustment: 5 }).success).toBe(false);
+  });
+  it('ningún reembolso a crédito de tienda', () => {
+    const refunds = [{ ...refund, kind: 'STORE_CREDIT' }];
+    expect(ReturnSchema.safeParse({ ...noTicket, refunds }).success).toBe(false);
+    const mixed = [refund, { ...refund, id: id(32), kind: 'STORE_CREDIT' }];
+    expect(ReturnSchema.safeParse({ ...noTicket, refunds: mixed }).success).toBe(false);
+  });
+});
+
+describe('ReturnSchema (común)', () => {
   it('motivo obligatorio y válido', () => {
     const { reason, ...rest } = ret;
     expect(ReturnSchema.safeParse(rest).success).toBe(false);
     expect(ReturnSchema.safeParse({ ...ret, reason: 'X' }).success).toBe(false);
   });
   it('items >= 1', () => expect(ReturnSchema.safeParse({ ...ret, items: [] }).success).toBe(false));
-  it('roundingAdjustment con signo (devolución total en efectivo)', () => {
-    expect(ReturnSchema.safeParse({ ...ret, roundingAdjustment: -7 }).success).toBe(true);
-  });
   it('id debe ser uuid v7', () => {
-    expect(
-      ReturnSchema.safeParse({ ...ret, id: '550e8400-e29b-41d4-a716-446655440000' }).success,
-    ).toBe(false);
+    expect(ReturnSchema.safeParse({ ...ret, id: V4 }).success).toBe(false);
   });
   it('refunds con referencia tipo PAN inválido', () => {
-    const refunds = [
-      {
-        id: id(30),
-        methodId: id(31),
-        kind: 'CARD_DEBIT',
-        amount: 1000,
-        reference: '4111111111111111',
-      },
-    ];
+    const refunds = [{ ...refund, kind: 'CARD_DEBIT', reference: '4111111111111111' }];
     expect(ReturnSchema.safeParse({ ...ret, refunds }).success).toBe(false);
+  });
+  it('nota con caracteres de control inválida', () => {
+    expect(ReturnSchema.safeParse({ ...ret, note: 'a\u0000b' }).success).toBe(false);
   });
 });
