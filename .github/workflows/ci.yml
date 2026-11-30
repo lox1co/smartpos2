@@ -16,7 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with: { fetch-depth: 0 }
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         with: { node-version-file: .nvmrc }
       - name: Nombre de rama (Git-Flow)
         if: github.event_name == 'pull_request'
@@ -46,7 +46,7 @@ jobs:
         run: echo "ready=$([ -f package.json ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
       - uses: pnpm/action-setup@v4
         if: steps.detect.outputs.ready == 'true'
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         if: steps.detect.outputs.ready == 'true'
         with: { node-version-file: .nvmrc, cache: pnpm }
       - name: Instalar
@@ -83,7 +83,7 @@ jobs:
         run: echo "ready=$([ -f apps/backend/package.json ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
       - uses: pnpm/action-setup@v4
         if: steps.detect.outputs.ready == 'true'
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         if: steps.detect.outputs.ready == 'true'
         with: { node-version-file: .nvmrc, cache: pnpm }
       - if: steps.detect.outputs.ready == 'true'
@@ -97,7 +97,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         with: { node-version-file: .nvmrc }
       - run: node tools/seed/generate.mjs --products=500 --days=3 --out=/tmp/dataset.json
       - run: node tools/seed/generate.mjs --profile=retail --products=300 --days=3 --out=/tmp/dataset-retail.json

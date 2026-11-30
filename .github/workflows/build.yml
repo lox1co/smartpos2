@@ -28,7 +28,7 @@ jobs:
       prerelease: ${{ steps.m.outputs.prerelease }}
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         with: { node-version-file: .nvmrc }
       - id: m
         env:
@@ -54,7 +54,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         with: { node-version-file: .nvmrc, cache: pnpm }
       - uses: expo/expo-github-action@v8
         with:
