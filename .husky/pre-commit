@@ -1,0 +1,2 @@
+node scripts/git/guard-branch.mjs commit
+pnpm exec lint-staged

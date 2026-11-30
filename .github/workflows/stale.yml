@@ -1,0 +1,21 @@
+name: Stale
+on:
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+permissions:
+  issues: write
+  pull-requests: write
+jobs:
+  stale:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/stale@v9
+        with:
+          days-before-stale: 60
+          days-before-close: 14
+          stale-issue-label: status:stale
+          exempt-issue-labels: 'status:ready,pinned,security,perf'
+          stale-issue-message: 'Sin actividad en 60 días. Se cerrará en 14 si no hay novedades.'
+          days-before-pr-stale: 30
+          days-before-pr-close: 14

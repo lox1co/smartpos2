@@ -1,0 +1,56 @@
+name: Issues
+on:
+  issues:
+    types: [opened, edited, labeled]
+permissions:
+  issues: write
+
+jobs:
+  triage:
+    name: Etiquetado automático
+    if: github.event.action == 'opened' || github.event.action == 'edited'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const issue = context.payload.issue;
+            const body = issue.body ?? '';
+            const title = issue.title ?? '';
+            const colors = { 'type:bug': 'd73a4a', 'type:feature': '0e8a16', 'type:task': '1d76db', 'status:triage': 'fbca04', 'status:ready': '0e8a16', perf: 'b60205', ux: 'c5def5' };
+            const labels = new Set(['status:triage']);
+            if (/^\[bug\]/i.test(title)) labels.add('type:bug');
+            else if (/^\[feature\]/i.test(title)) labels.add('type:feature');
+            else if (/^\[tarea\]/i.test(title)) labels.add('type:task');
+            const area = body.match(/###\s*Área\s*\n+\s*([^\n]+)/i)?.[1]?.trim();
+            if (area && !/^_no response_$/i.test(area)) labels.add(`area:${area.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-')}`);
+            if (/rendimiento|lento|lag|congel|tarda/i.test(`${title} ${body}`)) labels.add('perf');
+            if (/diseño|se ve|intuitiv|pantalla fea|ux/i.test(`${title} ${body}`)) labels.add('ux');
+            for (const name of labels) {
+              try { await github.rest.issues.createLabel({ ...context.repo, name, color: colors[name] ?? 'ededed' }); } catch (e) { /* ya existe */ }
+            }
+            await github.rest.issues.addLabels({ ...context.repo, issue_number: issue.number, labels: [...labels] });
+
+  branch-hint:
+    name: Sugerir rama Git-Flow
+    if: github.event.action == 'labeled' && github.event.label.name == 'status:ready'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const issue = context.payload.issue;
+            const names = (issue.labels ?? []).map((l) => l.name);
+            const prefix = names.includes('type:bug') ? 'bugfix' : 'feature';
+            const slug = issue.title.replace(/^\[[^\]]+\]\s*/, '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+              .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
+            const body = [
+              'Listo para trabajar. Sugerencia Git-Flow:',
+              '',
+              '```bash',
+              'git switch develop && git pull --ff-only',
+              `git switch -c ${prefix}/${slug}`,
+              '```',
+              `Commits: \`tipo(scope): descripción\` (referencia #${issue.number} en el cuerpo). PR hacia \`develop\`.`,
+            ].join('\n');
+            await github.rest.issues.createComment({ ...context.repo, issue_number: issue.number, body });

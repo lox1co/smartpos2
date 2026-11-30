@@ -1,0 +1,105 @@
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [develop, main, 'release/**', 'hotfix/**']
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+
+jobs:
+  policy:
+    name: Rama y commits
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v6
+        with: { node-version-file: .nvmrc }
+      - name: Nombre de rama (Git-Flow)
+        if: github.event_name == 'pull_request'
+        env:
+          BRANCH: ${{ github.head_ref }}
+        run: node scripts/git/validate-branch-name.mjs
+      - name: Commits convencionales
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ -f package.json ]; then
+            npm install -g "pnpm@$(node -p "require('./package.json').packageManager.split('@')[1]")"
+            pnpm install --frozen-lockfile
+            pnpm exec commitlint --from "$BASE" --to "$HEAD" --verbose
+          else
+            echo "Sin package.json todavía (antes de la Fase 0): se omite commitlint."
+          fi
+
+  check:
+    name: Lint · Arch · Types · Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - id: detect
+        run: echo "ready=$([ -f package.json ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+      - uses: pnpm/action-setup@v4
+        if: steps.detect.outputs.ready == 'true'
+      - uses: actions/setup-node@v6
+        if: steps.detect.outputs.ready == 'true'
+        with: { node-version-file: .nvmrc, cache: pnpm }
+      - name: Instalar
+        if: steps.detect.outputs.ready == 'true'
+        run: pnpm install --frozen-lockfile
+      - name: Lint
+        if: steps.detect.outputs.ready == 'true'
+        run: pnpm lint
+      - name: Capas (Clean Architecture)
+        if: steps.detect.outputs.ready == 'true'
+        run: pnpm arch
+      - name: Typecheck
+        if: steps.detect.outputs.ready == 'true'
+        run: pnpm typecheck
+      - name: Tests
+        if: steps.detect.outputs.ready == 'true'
+        run: pnpm test
+
+  backend-e2e:
+    name: Backend e2e (PostgreSQL)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_USER: pos, POSTGRES_PASSWORD: pos, POSTGRES_DB: pos_test }
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U pos" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://pos:pos@localhost:5432/pos_test
+    steps:
+      - uses: actions/checkout@v5
+      - id: detect
+        run: echo "ready=$([ -f apps/backend/package.json ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+      - uses: pnpm/action-setup@v4
+        if: steps.detect.outputs.ready == 'true'
+      - uses: actions/setup-node@v6
+        if: steps.detect.outputs.ready == 'true'
+        with: { node-version-file: .nvmrc, cache: pnpm }
+      - if: steps.detect.outputs.ready == 'true'
+        run: pnpm install --frozen-lockfile
+      - name: e2e
+        if: steps.detect.outputs.ready == 'true'
+        run: pnpm --filter backend run --if-present test:e2e
+
+  seed-smoke:
+    name: Generador de datos de prueba
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v6
+        with: { node-version-file: .nvmrc }
+      - run: node tools/seed/generate.mjs --products=500 --days=3 --out=/tmp/dataset.json
+      - run: node tools/seed/generate.mjs --profile=retail --products=300 --days=3 --out=/tmp/dataset-retail.json
+      - name: Hooks de Git-Flow (autopruebas)
+        run: node scripts/git/selftest.mjs

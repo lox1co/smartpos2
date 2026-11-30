@@ -1,0 +1,32 @@
+name: Bug
+description: Algo no funciona como debería
+title: "[Bug]: "
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Área
+      options: [Venta, Pagos, Caja, Inventario, Devoluciones, Fiado, Sincronización, Impresión, Catálogo, Clientes, Reportes, Ajustes, UI, Rendimiento, Backend]
+    validations: { required: true }
+  - type: textarea
+    id: what
+    attributes: { label: "Qué pasó", description: "Y qué esperabas que pasara" }
+    validations: { required: true }
+  - type: textarea
+    id: steps
+    attributes: { label: Pasos para reproducir, placeholder: "1. …\n2. …\n3. …" }
+    validations: { required: true }
+  - type: input
+    id: device
+    attributes: { label: Dispositivo y Android, placeholder: "Celular Samsung A15 · Android 14 / Tablet …" }
+  - type: input
+    id: version
+    attributes: { label: Versión de la app, placeholder: "1.2.0 (rc.1)" }
+  - type: dropdown
+    id: offline
+    attributes:
+      label: ¿Ocurre sin conexión?
+      options: [Sí, No, No sé]
+  - type: textarea
+    id: logs
+    attributes: { label: Capturas o logs, render: shell }

@@ -1,0 +1,33 @@
+# Dependencias y builds
+node_modules/
+.turbo/
+dist/
+build/
+coverage/
+*.tsbuildinfo
+
+# Expo / Android
+.expo/
+apps/mobile/android/
+apps/mobile/ios/
+*.apk
+*.aab
+*.keystore
+*.jks
+
+# Secretos (nunca al repo)
+.env
+.env.*
+!.env.example
+**/secrets/
+
+# Datos de prueba generados
+tools/seed/out/
+
+# Claude Code local
+.claude/settings.local.json
+
+# Sistema
+.DS_Store
+Thumbs.db
+*.log

@@ -1,0 +1,2 @@
+node scripts/git/validate-push.mjs
+pnpm typecheck && pnpm test

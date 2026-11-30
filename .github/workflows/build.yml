@@ -1,0 +1,113 @@
+name: Build
+# Tags vX.Y.Z-rc.N → build "preview" (APK interno) · vX.Y.Z → build "production" (AAB) + imagen del backend + GitHub Release.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Qué construir
+        type: choice
+        options: [all, mobile, backend]
+        default: all
+      profile:
+        description: Perfil EAS
+        type: choice
+        options: [preview, production]
+        default: preview
+permissions:
+  contents: read
+
+jobs:
+  meta:
+    name: Versión y perfil
+    runs-on: ubuntu-latest
+    outputs:
+      profile: ${{ steps.m.outputs.profile }}
+      version: ${{ steps.m.outputs.version }}
+      prerelease: ${{ steps.m.outputs.prerelease }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v6
+        with: { node-version-file: .nvmrc }
+      - id: m
+        env:
+          EVENT: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          INPUT_PROFILE: ${{ inputs.profile }}
+        run: |
+          if [ "$EVENT" = "push" ]; then
+            node scripts/ci/check-version.mjs "$REF_NAME"
+            VERSION="${REF_NAME#v}"
+            case "$REF_NAME" in *-rc.*) PROFILE=preview; PRE=true ;; *) PROFILE=production; PRE=false ;; esac
+          else
+            VERSION="$(node -p "require('./package.json').version" 2>/dev/null || echo 0.0.0)-${GITHUB_SHA::7}"
+            PROFILE="$INPUT_PROFILE"; PRE=true
+          fi
+          { echo "profile=$PROFILE"; echo "version=$VERSION"; echo "prerelease=$PRE"; } >> "$GITHUB_OUTPUT"
+
+  mobile-android:
+    name: Android (EAS Build)
+    needs: meta
+    if: github.event_name == 'push' || inputs.target == 'all' || inputs.target == 'mobile'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v6
+        with: { node-version-file: .nvmrc, cache: pnpm }
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+      - run: pnpm install --frozen-lockfile
+      - name: Encolar build en EAS
+        working-directory: apps/mobile
+        env:
+          PROFILE: ${{ needs.meta.outputs.profile }}
+        run: eas build --platform android --profile "$PROFILE" --non-interactive --no-wait
+
+  backend-image:
+    name: Imagen Docker del backend
+    needs: meta
+    if: github.event_name == 'push' || inputs.target == 'all' || inputs.target == 'backend'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v5
+      - name: Nombre de imagen en minúsculas
+        run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}/backend" >> "$GITHUB_ENV"
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: apps/backend/Dockerfile
+          push: true
+          tags: |
+            ${{ env.IMAGE }}:${{ needs.meta.outputs.version }}
+            ${{ needs.meta.outputs.prerelease == 'false' && format('{0}:latest', env.IMAGE) || '' }}
+
+  release:
+    name: GitHub Release
+    needs: [meta, mobile-android, backend-image]
+    if: github.event_name == 'push' && always() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - name: Crear release con notas automáticas
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+          PRE: ${{ needs.meta.outputs.prerelease }}
+        run: |
+          FLAG=""; [ "$PRE" = "true" ] && FLAG="--prerelease"
+          gh release create "$TAG" --generate-notes $FLAG

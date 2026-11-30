@@ -1,0 +1,25 @@
+name: Mejora / funcionalidad
+description: Propón algo nuevo o un cambio de diseño
+title: "[Feature]: "
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Área
+      options: [Venta, Pagos, Caja, Inventario, Devoluciones, Fiado, Sincronización, Impresión, Catálogo, Clientes, Reportes, Ajustes, UI, Rendimiento, Backend]
+    validations: { required: true }
+  - type: textarea
+    id: need
+    attributes: { label: Problema o necesidad, description: "¿Qué te cuesta hoy?" }
+    validations: { required: true }
+  - type: textarea
+    id: proposal
+    attributes: { label: Propuesta, description: "Cómo imaginas que funcione o se vea" }
+  - type: textarea
+    id: acceptance
+    attributes: { label: Criterios de aceptación, placeholder: "- [ ] …" }
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Prioridad
+      options: [Alta, Media, Baja]

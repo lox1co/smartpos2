@@ -1,0 +1,24 @@
+name: Tarea del plan
+description: Trabajo técnico de una fase de docs/PLAN.md
+title: "[Tarea]: "
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Área
+      options: [Venta, Pagos, Caja, Inventario, Devoluciones, Fiado, Sincronización, Impresión, Catálogo, Clientes, Reportes, Ajustes, UI, Rendimiento, Backend]
+    validations: { required: true }
+  - type: dropdown
+    id: phase
+    attributes:
+      label: Fase del plan
+      options: ["0 Cimientos", "1 Core y contratos", "2 Backend base", "3 Móvil base", "4 Catálogo", "5 Venta", "6 Sincronización", "7 Caja", "8 Inventario", "9 Devoluciones y fiado", "10 Hardware", "11 Reportes y release"]
+    validations: { required: true }
+  - type: textarea
+    id: goal
+    attributes: { label: Objetivo }
+    validations: { required: true }
+  - type: textarea
+    id: done
+    attributes: { label: Listo cuando, placeholder: "- [ ] …" }
+    validations: { required: true }
