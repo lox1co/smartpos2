@@ -1,0 +1,138 @@
+import { describe, expect, it } from 'vitest';
+import {
+  CategorySchema,
+  ProductSchema,
+  ProductVariantSchema,
+  TaxRateSchema,
+  UnitSchema,
+} from './catalog';
+
+const id = (n: number) => `01890a5d-ac96-774b-bcce-${n.toString(16).padStart(12, '0')}`;
+const meta = { updatedAt: 1764374400000, deletedAt: null };
+
+const product = {
+  id: id(1),
+  name: 'Arroz 1 kg',
+  categoryId: id(2),
+  unitId: id(3),
+  isWeighed: false,
+  taxRateId: id(4),
+  barcode: '7750001000012',
+  sku: 'ARR-001',
+  price: 590,
+  cost: 410,
+  minStock: 5000,
+  trackStock: true,
+  active: true,
+  ...meta,
+};
+
+const variant = {
+  id: id(10),
+  productId: id(1),
+  attributes: { Talla: 'M', Color: 'Azul' },
+  barcode: '7750001000029',
+  sku: 'ARR-001-M',
+  price: null,
+  cost: 410,
+  minStock: 0,
+  isDefault: false,
+  active: true,
+  ...meta,
+};
+
+describe('UnitSchema', () => {
+  const unit = { id: id(3), code: 'KG', name: 'Kilogramo', allowsFraction: true };
+  it('válido', () => expect(UnitSchema.safeParse(unit).success).toBe(true));
+  it('code en mayúsculas 1..6', () => {
+    expect(UnitSchema.safeParse({ ...unit, code: 'kg' }).success).toBe(false);
+    expect(UnitSchema.safeParse({ ...unit, code: 'ABCDEFG' }).success).toBe(false);
+  });
+});
+
+describe('CategorySchema', () => {
+  it('válido', () => {
+    expect(CategorySchema.safeParse({ id: id(2), name: 'Abarrotes', ...meta }).success).toBe(true);
+  });
+  it('requiere nombre', () => {
+    expect(CategorySchema.safeParse({ id: id(2), ...meta }).success).toBe(false);
+  });
+});
+
+describe('TaxRateSchema', () => {
+  const rate = { id: id(4), name: 'IGV', rateBp: 1800, exempt: false };
+  it('válido', () => expect(TaxRateSchema.safeParse(rate).success).toBe(true));
+  it('rateBp 10001 inválido', () => {
+    expect(TaxRateSchema.safeParse({ ...rate, rateBp: 10001 }).success).toBe(false);
+  });
+  it('exento con rateBp > 0 inválido', () => {
+    expect(TaxRateSchema.safeParse({ ...rate, exempt: true, rateBp: 1800 }).success).toBe(false);
+  });
+  it('exento con rateBp 0 válido', () => {
+    expect(TaxRateSchema.safeParse({ ...rate, exempt: true, rateBp: 0 }).success).toBe(true);
+  });
+});
+
+describe('ProductSchema', () => {
+  it('válido', () => expect(ProductSchema.safeParse(product).success).toBe(true));
+  it('pesable con minStock en milésimas', () => {
+    expect(ProductSchema.safeParse({ ...product, isWeighed: true, minStock: 2500 }).success).toBe(
+      true,
+    );
+  });
+  it('categoría, barcode y sku son opcionales', () => {
+    const { categoryId, barcode, sku, ...rest } = product;
+    expect(ProductSchema.safeParse(rest).success).toBe(true);
+  });
+  it('precio no entero inválido', () => {
+    expect(ProductSchema.safeParse({ ...product, price: 5.9 }).success).toBe(false);
+  });
+  it('precio o costo negativos inválidos', () => {
+    expect(ProductSchema.safeParse({ ...product, price: -1 }).success).toBe(false);
+    expect(ProductSchema.safeParse({ ...product, cost: -1 }).success).toBe(false);
+  });
+  it('barcode 1..48', () => {
+    expect(ProductSchema.safeParse({ ...product, barcode: '' }).success).toBe(false);
+    expect(ProductSchema.safeParse({ ...product, barcode: '1'.repeat(49) }).success).toBe(false);
+    expect(ProductSchema.safeParse({ ...product, barcode: '1'.repeat(48) }).success).toBe(true);
+  });
+  it('nombre vacío inválido', () => {
+    expect(ProductSchema.safeParse({ ...product, name: '' }).success).toBe(false);
+  });
+});
+
+describe('ProductVariantSchema', () => {
+  it('válido; price null hereda del producto', () => {
+    expect(ProductVariantSchema.safeParse(variant).success).toBe(true);
+  });
+  it('price propio válido', () => {
+    expect(ProductVariantSchema.safeParse({ ...variant, price: 650 }).success).toBe(true);
+  });
+  it('variante por defecto sin atributos', () => {
+    expect(
+      ProductVariantSchema.safeParse({ ...variant, attributes: {}, isDefault: true }).success,
+    ).toBe(true);
+  });
+  it('máximo 5 atributos', () => {
+    const attrs = { a: '1', b: '2', c: '3', d: '4', e: '5', f: '6' };
+    expect(ProductVariantSchema.safeParse({ ...variant, attributes: attrs }).success).toBe(false);
+  });
+  it('clave de atributo > 30 o valor > 60 inválidos', () => {
+    expect(
+      ProductVariantSchema.safeParse({ ...variant, attributes: { ['k'.repeat(31)]: 'x' } }).success,
+    ).toBe(false);
+    expect(
+      ProductVariantSchema.safeParse({ ...variant, attributes: { k: 'v'.repeat(61) } }).success,
+    ).toBe(false);
+    expect(
+      ProductVariantSchema.safeParse({
+        ...variant,
+        attributes: { ['k'.repeat(30)]: 'v'.repeat(60) },
+      }).success,
+    ).toBe(true);
+  });
+  it('requiere productId', () => {
+    const { productId, ...rest } = variant;
+    expect(ProductVariantSchema.safeParse(rest).success).toBe(false);
+  });
+});
