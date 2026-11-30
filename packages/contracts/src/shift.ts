@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import {
+  ClientIdSchema,
   EpochMsSchema,
   IdSchema,
   MinorSchema,
@@ -9,7 +10,7 @@ import {
 } from './primitives';
 
 export const ShiftOpenedSchema = z.object({
-  id: IdSchema,
+  id: ClientIdSchema,
   registerId: IdSchema,
   userId: IdSchema,
   openingAmount: MinorSchema,
@@ -45,7 +46,7 @@ export const CashMovementReasonSchema = z.enum([
 ]);
 
 export const CashMovementSchema = z.object({
-  id: IdSchema,
+  id: ClientIdSchema,
   shiftId: IdSchema,
   direction: CashMovementDirectionSchema,
   reason: CashMovementReasonSchema,

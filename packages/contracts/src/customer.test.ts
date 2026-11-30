@@ -31,4 +31,11 @@ describe('CustomerSchema', () => {
   it('nombre vacío inválido', () => {
     expect(CustomerSchema.safeParse({ ...customer, name: '' }).success).toBe(false);
   });
+  it('nombre, teléfono y documento con caracteres de control inválidos', () => {
+    expect(CustomerSchema.safeParse({ ...customer, name: 'Ma\u0000ría' }).success).toBe(false);
+    expect(CustomerSchema.safeParse({ ...customer, phone: '999\n888' }).success).toBe(false);
+    expect(
+      CustomerSchema.safeParse({ ...customer, documentNumber: '4567\u001b8912' }).success,
+    ).toBe(false);
+  });
 });

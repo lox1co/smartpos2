@@ -23,6 +23,13 @@ describe('StockTakeSchema', () => {
   it('CATEGORY sin categoryId inválido', () => {
     expect(StockTakeSchema.safeParse({ ...take, scope: 'CATEGORY' }).success).toBe(false);
   });
+  it('el id debe ser uuid v7 (se crea en el cliente); las referencias aceptan cualquier uuid', () => {
+    const v4 = '550e8400-e29b-41d4-a716-446655440000';
+    expect(StockTakeSchema.safeParse({ ...take, id: v4 }).success).toBe(false);
+    expect(StockTakeSchema.safeParse({ ...take, startedBy: v4, approvedBy: v4 }).success).toBe(
+      true,
+    );
+  });
   it('scope desconocido inválido', () => {
     expect(StockTakeSchema.safeParse({ ...take, scope: 'ZONE' }).success).toBe(false);
   });

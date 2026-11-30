@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { EpochMsSchema, IdSchema, NonNegQtyMilliSchema } from './primitives';
+import { ClientIdSchema, EpochMsSchema, IdSchema, NonNegQtyMilliSchema } from './primitives';
 
 export const StockTakeScopeSchema = z.enum(['ALL', 'CATEGORY']);
 
@@ -15,7 +15,7 @@ export type StockTakeLine = z.infer<typeof StockTakeLineSchema>;
 /** Conteo físico ya aprobado (genera movimientos ADJ_COUNT en el servidor). */
 export const StockTakeSchema = z
   .object({
-    id: IdSchema,
+    id: ClientIdSchema,
     scope: StockTakeScopeSchema,
     categoryId: IdSchema.optional(),
     startedAt: EpochMsSchema,

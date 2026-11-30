@@ -61,6 +61,21 @@ describe('StoreSettingsSchema', () => {
       StoreSettingsSchema.safeParse({ ...settings, receiptFooter: 'x'.repeat(501) }).success,
     ).toBe(false);
   });
+  it('receiptFooter admite saltos de línea pero no otros caracteres de control', () => {
+    expect(
+      StoreSettingsSchema.safeParse({ ...settings, receiptFooter: 'Gracias\nVuelva pronto' })
+        .success,
+    ).toBe(true);
+    expect(
+      StoreSettingsSchema.safeParse({ ...settings, receiptFooter: 'Gracias\u0000' }).success,
+    ).toBe(false);
+    expect(
+      StoreSettingsSchema.safeParse({ ...settings, receiptFooter: '\u001b@Gracias' }).success,
+    ).toBe(false);
+  });
+  it('taxLabel sin caracteres de control', () => {
+    expect(StoreSettingsSchema.safeParse({ ...settings, taxLabel: 'IG\nV' }).success).toBe(false);
+  });
   it('cashRoundingMinor y umbrales: enteros no negativos', () => {
     expect(StoreSettingsSchema.safeParse({ ...settings, cashRoundingMinor: 0.5 }).success).toBe(
       false,

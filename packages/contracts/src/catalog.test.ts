@@ -8,6 +8,7 @@ import {
 } from './catalog';
 
 const id = (n: number) => `01890a5d-ac96-774b-bcce-${n.toString(16).padStart(12, '0')}`;
+const V4 = '550e8400-e29b-41d4-a716-446655440000';
 const meta = { updatedAt: 1764374400000, deletedAt: null };
 
 const product = {
@@ -42,11 +43,19 @@ const variant = {
 };
 
 describe('UnitSchema', () => {
-  const unit = { id: id(3), code: 'KG', name: 'Kilogramo', allowsFraction: true };
+  const unit = { id: id(3), code: 'KG', name: 'Kilogramo', allowsFraction: true, ...meta };
   it('válido', () => expect(UnitSchema.safeParse(unit).success).toBe(true));
   it('code en mayúsculas 1..6', () => {
     expect(UnitSchema.safeParse({ ...unit, code: 'kg' }).success).toBe(false);
     expect(UnitSchema.safeParse({ ...unit, code: 'ABCDEFG' }).success).toBe(false);
+  });
+  it('conserva SyncMeta (los borrados llegan al cliente)', () => {
+    const parsed = UnitSchema.parse({ ...unit, updatedAt: 7, deletedAt: 9 });
+    expect(parsed).toMatchObject({ updatedAt: 7, deletedAt: 9 });
+  });
+  it('sin SyncMeta es inválido', () => {
+    const { updatedAt, deletedAt, ...rest } = unit;
+    expect(UnitSchema.safeParse(rest).success).toBe(false);
   });
 });
 
@@ -57,10 +66,24 @@ describe('CategorySchema', () => {
   it('requiere nombre', () => {
     expect(CategorySchema.safeParse({ id: id(2), ...meta }).success).toBe(false);
   });
+  it('conserva SyncMeta', () => {
+    const parsed = CategorySchema.parse({
+      id: id(2),
+      name: 'Abarrotes',
+      updatedAt: 3,
+      deletedAt: 4,
+    });
+    expect(parsed).toMatchObject({ updatedAt: 3, deletedAt: 4 });
+  });
+  it('nombre con caracteres de control inválido', () => {
+    expect(CategorySchema.safeParse({ id: id(2), name: 'Aba\u0000rrotes', ...meta }).success).toBe(
+      false,
+    );
+  });
 });
 
 describe('TaxRateSchema', () => {
-  const rate = { id: id(4), name: 'IGV', rateBp: 1800, exempt: false };
+  const rate = { id: id(4), name: 'IGV', rateBp: 1800, exempt: false, ...meta };
   it('válido', () => expect(TaxRateSchema.safeParse(rate).success).toBe(true));
   it('rateBp 10001 inválido', () => {
     expect(TaxRateSchema.safeParse({ ...rate, rateBp: 10001 }).success).toBe(false);
@@ -71,10 +94,21 @@ describe('TaxRateSchema', () => {
   it('exento con rateBp 0 válido', () => {
     expect(TaxRateSchema.safeParse({ ...rate, exempt: true, rateBp: 0 }).success).toBe(true);
   });
+  it('conserva SyncMeta aunque tenga refine', () => {
+    const parsed = TaxRateSchema.parse({ ...rate, updatedAt: 5, deletedAt: 6 });
+    expect(parsed).toMatchObject({ updatedAt: 5, deletedAt: 6 });
+  });
+  it('sin SyncMeta es inválido', () => {
+    const { updatedAt, deletedAt, ...rest } = rate;
+    expect(TaxRateSchema.safeParse(rest).success).toBe(false);
+  });
 });
 
 describe('ProductSchema', () => {
   it('válido', () => expect(ProductSchema.safeParse(product).success).toBe(true));
+  it('acepta id v4 (entidad LWW del servidor)', () => {
+    expect(ProductSchema.safeParse({ ...product, id: V4 }).success).toBe(true);
+  });
   it('pesable con minStock en milésimas', () => {
     expect(ProductSchema.safeParse({ ...product, isWeighed: true, minStock: 2500 }).success).toBe(
       true,
@@ -98,6 +132,14 @@ describe('ProductSchema', () => {
   });
   it('nombre vacío inválido', () => {
     expect(ProductSchema.safeParse({ ...product, name: '' }).success).toBe(false);
+  });
+  it('nombre con caracteres de control inválido (NUL, salto de línea, ESC)', () => {
+    for (const bad of ['Arroz\u0000', 'Arroz\n1 kg', '\u001bArroz']) {
+      expect(ProductSchema.safeParse({ ...product, name: bad }).success).toBe(false);
+    }
+  });
+  it('recorta espacios del nombre', () => {
+    expect(ProductSchema.parse({ ...product, name: '  Arroz  ' }).name).toBe('Arroz');
   });
 });
 

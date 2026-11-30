@@ -1,13 +1,13 @@
 import { z } from 'zod';
-import { IdSchema, MinorSchema, SyncMetaSchema } from './primitives';
+import { IdSchema, MinorSchema, plainText, SyncMetaSchema } from './primitives';
 
 export const CustomerSchema = z
   .object({
     id: IdSchema,
-    name: z.string().trim().min(1).max(120),
-    documentType: z.string().min(1).max(20).optional(),
-    documentNumber: z.string().min(1).max(32).optional(),
-    phone: z.string().min(1).max(32).optional(),
+    name: plainText(1, 120),
+    documentType: plainText(1, 20).optional(),
+    documentNumber: plainText(1, 32).optional(),
+    phone: plainText(1, 32).optional(),
     creditLimit: MinorSchema.default(0),
     active: z.boolean(),
   })

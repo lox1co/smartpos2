@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { EpochMsSchema, IdSchema, SignedMinorSchema } from './primitives';
+import { ClientIdSchema, EpochMsSchema, IdSchema, SignedMinorSchema } from './primitives';
 
 export const CreditEntryTypeSchema = z.enum(['CHARGE', 'PAYMENT', 'ADJUSTMENT']);
 export type CreditEntryType = z.infer<typeof CreditEntryTypeSchema>;
@@ -7,7 +7,7 @@ export type CreditEntryType = z.infer<typeof CreditEntryTypeSchema>;
 /** Libro del fiado (append-only). `amount` es el delta de la deuda: CHARGE > 0, PAYMENT < 0. */
 export const CreditEntrySchema = z
   .object({
-    id: IdSchema,
+    id: ClientIdSchema,
     customerId: IdSchema,
     type: CreditEntryTypeSchema,
     amount: SignedMinorSchema,

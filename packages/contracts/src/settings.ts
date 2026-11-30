@@ -6,6 +6,7 @@ import {
   IdSchema,
   LocaleSchema,
   MinorSchema,
+  plainText,
   SyncMetaSchema,
   TimezoneSchema,
 } from './primitives';
@@ -19,7 +20,7 @@ export const StoreSettingsSchema = z.object({
   locale: LocaleSchema,
   timezone: TimezoneSchema,
   pricesIncludeTax: z.boolean(),
-  taxLabel: z.string().min(1).max(20),
+  taxLabel: plainText(1, 20),
   defaultTaxRateId: IdSchema,
   cashRoundingMinor: MinorSchema,
   cashRoundingMode: CashRoundingModeSchema,
@@ -29,13 +30,13 @@ export const StoreSettingsSchema = z.object({
   returnWindowDays: z.int().min(0).max(365),
   adjustmentApprovalThreshold: MinorSchema,
   cashDifferenceThreshold: MinorSchema,
-  receiptFooter: z.string().max(500),
+  receiptFooter: plainText(0, 500, { multiline: true }),
   receiptWidth: z.union([z.literal(58), z.literal(80)]),
 });
 export type StoreSettings = z.infer<typeof StoreSettingsSchema>;
 
 export const StoreSchema = StoreSettingsSchema.extend({
   id: IdSchema,
-  name: z.string().trim().min(1).max(120),
+  name: plainText(1, 120),
 }).extend(SyncMetaSchema.shape);
 export type Store = z.infer<typeof StoreSchema>;

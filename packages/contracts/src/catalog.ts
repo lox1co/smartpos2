@@ -3,22 +3,25 @@ import {
   IdSchema,
   MinorSchema,
   NonNegQtyMilliSchema,
+  plainText,
   RateBpSchema,
   SyncMetaSchema,
 } from './primitives';
 
-export const UnitSchema = z.object({
-  id: IdSchema,
-  code: z.string().regex(/^[A-Z]{1,6}$/),
-  name: z.string().trim().min(1).max(60),
-  allowsFraction: z.boolean(),
-});
+export const UnitSchema = z
+  .object({
+    id: IdSchema,
+    code: z.string().regex(/^[A-Z]{1,6}$/),
+    name: plainText(1, 60),
+    allowsFraction: z.boolean(),
+  })
+  .extend(SyncMetaSchema.shape);
 export type Unit = z.infer<typeof UnitSchema>;
 
 export const CategorySchema = z
   .object({
     id: IdSchema,
-    name: z.string().trim().min(1).max(120),
+    name: plainText(1, 120),
   })
   .extend(SyncMetaSchema.shape);
 export type Category = z.infer<typeof CategorySchema>;
@@ -26,10 +29,11 @@ export type Category = z.infer<typeof CategorySchema>;
 export const TaxRateSchema = z
   .object({
     id: IdSchema,
-    name: z.string().trim().min(1).max(60),
+    name: plainText(1, 60),
     rateBp: RateBpSchema,
     exempt: z.boolean(),
   })
+  .extend(SyncMetaSchema.shape)
   .refine((t) => !t.exempt || t.rateBp === 0, {
     message: 'Un impuesto exento debe tener tasa 0',
     path: ['rateBp'],
@@ -42,7 +46,7 @@ export const SkuSchema = z.string().min(1).max(48);
 export const ProductSchema = z
   .object({
     id: IdSchema,
-    name: z.string().trim().min(1).max(200),
+    name: plainText(1, 200),
     categoryId: IdSchema.optional(),
     unitId: IdSchema,
     isWeighed: z.boolean(),

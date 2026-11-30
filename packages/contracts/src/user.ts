@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { IdSchema, SyncMetaSchema } from './primitives';
+import { IdSchema, plainText, SyncMetaSchema } from './primitives';
 
 export const RoleSchema = z.enum(['OWNER', 'ADMIN', 'MANAGER', 'CASHIER']);
 export type Role = z.infer<typeof RoleSchema>;
@@ -8,7 +8,7 @@ export type Role = z.infer<typeof RoleSchema>;
 export const UserSummarySchema = z
   .object({
     id: IdSchema,
-    name: z.string().trim().min(1).max(120),
+    name: plainText(1, 120),
     role: RoleSchema,
     active: z.boolean(),
   })

@@ -15,6 +15,42 @@ const closed = {
   difference: 0,
 };
 
+describe('ids creados en el cliente (uuid v7)', () => {
+  const V4 = '550e8400-e29b-41d4-a716-446655440000';
+  it('ShiftOpened.id debe ser v7; las referencias aceptan cualquier uuid', () => {
+    expect(ShiftOpenedSchema.safeParse({ ...opened, id: V4 }).success).toBe(false);
+    expect(ShiftOpenedSchema.safeParse({ ...opened, registerId: V4, userId: V4 }).success).toBe(
+      true,
+    );
+  });
+  it('CashMovement.id debe ser v7; shiftId y userId aceptan cualquier uuid', () => {
+    const mv = {
+      id: id(10),
+      shiftId: id(1),
+      direction: 'OUT',
+      reason: 'EXPENSE',
+      amount: 100,
+      userId: id(3),
+      at: 1,
+    };
+    expect(CashMovementSchema.safeParse(mv).success).toBe(true);
+    expect(CashMovementSchema.safeParse({ ...mv, id: V4 }).success).toBe(false);
+    expect(CashMovementSchema.safeParse({ ...mv, shiftId: V4, userId: V4 }).success).toBe(true);
+  });
+  it('la nota de un movimiento no admite caracteres de control', () => {
+    const mv = {
+      id: id(10),
+      shiftId: id(1),
+      direction: 'OUT',
+      reason: 'EXPENSE',
+      amount: 100,
+      userId: id(3),
+      at: 1,
+    };
+    expect(CashMovementSchema.safeParse({ ...mv, note: 'a\u0000b' }).success).toBe(false);
+  });
+});
+
 describe('ShiftOpenedSchema', () => {
   it('válido', () => expect(ShiftOpenedSchema.safeParse(opened).success).toBe(true));
   it('fondo inicial negativo o no entero inválido', () => {

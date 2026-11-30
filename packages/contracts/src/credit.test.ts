@@ -47,6 +47,17 @@ describe('CreditEntrySchema', () => {
   it('monto no entero inválido', () => {
     expect(CreditEntrySchema.safeParse({ ...entry, amount: 10.5 }).success).toBe(false);
   });
+  it('el id de la entrada debe ser uuid v7 (se crea en el cliente)', () => {
+    expect(
+      CreditEntrySchema.safeParse({ ...entry, id: '550e8400-e29b-41d4-a716-446655440000' }).success,
+    ).toBe(false);
+  });
+  it('referencias (customerId, refId, methodId) aceptan cualquier uuid', () => {
+    const v4 = '550e8400-e29b-41d4-a716-446655440000';
+    expect(
+      CreditEntrySchema.safeParse({ ...entry, customerId: v4, refId: v4, methodId: v4 }).success,
+    ).toBe(true);
+  });
   it('refId y methodId opcionales', () => {
     const { refId, ...rest } = entry;
     expect(CreditEntrySchema.safeParse(rest).success).toBe(true);
