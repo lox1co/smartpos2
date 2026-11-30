@@ -8,6 +8,7 @@ Las reglas de negocio están en `docs/POLICIES.md`; aquí el modelo, contratos y
   Las referencias (`productId`, `variantId`, `customerId`, `methodId`, …), `StockMovement`, el catálogo (`Product`, `ProductVariant`, `Unit`, `Category`, `TaxRate`, `PaymentMethod`, `Customer`) y la configuración usan `IdSchema` (UUID). Fechas: **epoch ms en el cable** (contratos, API y sync; decisión D11); `timestamptz` solo dentro de PostgreSQL.
 - Referencias de producto: venta, devolución, compra, movimiento de stock y línea de conteo referencian siempre `variantId` (+ `productId` denormalizado). Todo producto tiene ≥1 `ProductVariant` con `isDefault = true` y id propio (D12).
 - Los esquemas SQLite y PostgreSQL NO se comparten; se comparten contratos Zod (`packages/contracts`) y lógica pura (`packages/core`).
+- **Formatos de texto y versión** (vuelta 2): `barcode` y `sku` son ASCII imprimible (`^[\x21-\x7E]+$`) con los largos ya definidos. Las claves y los valores de `attributes` pasan `plainText` (claves 1..30, valores 1..60), sin caracteres de control. `coreVersion` es semver: `^\d{1,4}\.\d{1,4}\.\d{1,6}(-[0-9A-Za-z.-]{1,32})?$`.
 
 ## Configuración regional y de tienda
 `country`, `currency` (ISO 4217), `locale`, `timezone`, `pricesIncludeTax`, `taxLabel`, `defaultTaxRateId`, `cashRoundingMinor` (0 = ninguno),
@@ -37,6 +38,7 @@ Los contratos (`packages/contracts`) validan forma y rangos, **nunca** la aritm�
   `Gc(x) = round(G·x/S)`; `Tc(x) = 0` si `G = 0`, si no `round(T·Gc(x)/G)`; `gross_k = Gc(prev+q) − Gc(prev)`; `tax_k = Tc(prev+q) − Tc(prev)`; `net_k = gross_k − tax_k`. Sin impuesto negativo (`0 ≤ tax_k ≤ gross_k`).
   Solo la devolución total reembolsa `sale.total` con `Return.roundingAdjustment`; las parciales no redondean.
 - **Devolución sin ticket**: `ReturnItem.saleItemId` se omite; cada línea lleva `unitCost` y `taxRateBp`; se exige `approvedBy`, `roundingAdjustment = 0` y sin reembolso `STORE_CREDIT`. Con ticket, todas las líneas llevan `saleItemId` y ninguna `unitCost` ni `taxRateBp`.
+- **Reembolso 0 o sin líneas de reembolso** (vuelta 2): una devolución puede tener `refunds` vacío o con importe 0 (línea `{0,0,0}` por D7, o devolución de una venta de total 0 por Q1). El contrato solo valida forma (`refunds` de 0 a 10, sin mínimo). El servidor compara Σ `refunds` con `refundTotal` y, si no cuadran, acepta la devolución y marca la diferencia sin rechazarla. El flag concreto (p. ej. `RETURN_MISMATCH`) se define en las Fases 6/9.
 - **Pagos** (D9, D10): la forma la valida el cable (0..10 líneas, `tendered`/`change` juntos y solo en `CASH`, `reference` máx. 64 caracteres y sin PAN según `POLICIES.md` §3). La aritmética (Σ = total, una sola línea `CASH`, no efectivo ≤ total, vuelto) la evalúa `settlementIssues` y produce `PAYMENT_MISMATCH` en el servidor, sin rechazar la venta. Una venta con total 0 y sin pagos es válida (Q1 = A).
 
 ## Entidades

@@ -188,6 +188,23 @@ Usuario: **Q1 = A** (venta con total 0 sin pagos) y **Q2 = (a)** (signo estricto
 - docs-keeper (vuelta 1): POLICIES §2/§3/§5/§6, DOMAIN y la adenda del ADR 0006 actualizados.
 - test-engineer (vuelta 1): tests en rojo (31 en core y 77 en contracts). Fixture corregido: `4111111111111112` sí se rechaza porque su prefijo de 13 dígitos pasa Luhn; el aceptado pasa a ser `2026113012345678`.
 - backend-engineer (vuelta 1): implementado. typecheck 4/4, lint OK, arch OK, tests: contracts 335/335, core 186/186, backend 4/4. Cobertura de core 100 % en todas las métricas.
+- git-flow-manager (vuelta 1): 7 commits `1bdac24`..`6f28d4d`, sin push.
+- security-reviewer (seguimiento) APPROVE: B1 y B2 cerrados y sin riesgo de ReDoS. Warnings:
+  - **Falsos positivos de PAN**: una referencia numérica legítima de 13 dígitos se rechaza ~10 % de las veces, una de 16 ~57 % y una de 19 o más ~75 %. Afecta a transferencias bancarias y CCI, no a Yape/Plin. Opción: probar Luhn solo en ventanas que empiecen por 2–6 (IIN). **Decidir con el usuario antes de la Fase 5.**
+  - Evasiones intencionales que quedan (PAN en medio del grupo, separadores de 4 o más caracteres, letras o rellenos de categoría letra): documentar como límite conocido de D10.
+  - `barcode`, `sku`, `attributes` y `coreVersion` sin filtro de caracteres de control.
+  - `plainText` admite `\p{Cf}` (override bidi).
+  - Fase 3: además de lo ya anotado, verificar en Hermes el lookahead y `matchAll`; si `normalize` no está, el filtro debe fallar cerrado.
+- data-integrity-guardian (seguimiento) CHANGES_REQUESTED: B1–B4 cerrados. Fuerza bruta: 0 casos con impuesto negativo (antes 4 799). Probe de 50 000 líneas con sumas exactas, incluida la ruta BigInt. **Blocker nuevo**: `return.ts:57` exige `refunds.min(1)` con importes > 0, pero una devolución puede reembolsar 0 legítimamente (línea {0,0,0} por D7, o devolver una venta de total 0 por Q1). Hoy no se registra y el stock no vuelve. Warnings: `assertSafeInt` en `settlementIssues`; `RETURN_MISMATCH` o lista de revisión en las Fases 6/9.
+
+## Vuelta 2 (orquestador)
+- contracts: `Return.refunds` `.max(10)` solo de forma, sin `min(1)`. El servidor compara Σ refunds con `refundTotal` y marca la diferencia, sin rechazar (igual que D8).
+- core: `settlementIssues` valida sus entradas con `assertSafeInt`.
+- Security, warning 3, por ser barato:
+  - `BarcodeSchema` y `SkuSchema`: ASCII imprimible `/^[\x21-\x7E]+$/`, con los mismos largos de hoy.
+  - Claves y valores de `attributes`: `plainText(1, 30)` y `plainText(1, 60)`.
+  - `coreVersion`: regex semver `^\d{1,4}\.\d{1,4}\.\d{1,6}(-[0-9A-Za-z.-]{1,32})?$`.
+- Se difieren: `\p{Cf}` en plainText (afecta a árabe y hebreo); los falsos positivos de PAN, que el usuario decide antes de la Fase 5.
 - Fase 3: verificar en Hermes `normalize('NFKC')` y `\p{…}` con la bandera `/u`.
 
 ## Log

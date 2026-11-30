@@ -79,6 +79,7 @@ se cierra al reconectar, **después** de enviar el outbox pendiente. Cerrar sesi
   Así las devoluciones parciales suman exactamente la línea original y el impuesto de cada devolución nunca es negativo (`0 ≤ tax_k ≤ gross_k`). `net > gross` no es válido.
 - **Redondeo en devoluciones** (D7): solo la devolución **total** reembolsa `sale.total`, incluido el `roundingAdjustment` del efectivo (`Return.roundingAdjustment`). Las devoluciones parciales no redondean.
 - **Devolución sin ticket** (solo gerente/admin): exige `approvedBy`. Cada línea trae `unitCost` (snapshot neto, D5) y `taxRateBp`, y no tiene `saleItemId`. Sin ticket no hay redondeo (`roundingAdjustment = 0`) ni reembolso `STORE_CREDIT`. El precio de estas líneas se define en la Fase 9; con ticket, el precio sigue siendo el de la venta original.
+- **Devolución con reembolso 0 o sin líneas de reembolso** (vuelta 2): es válida. Ocurre con la línea `{0,0,0}` por D7 o al devolver una venta de total 0 (Q1). El contrato solo valida la forma (`refunds` de 0 a 10 líneas, sin mínimo). El servidor compara Σ de `refunds` con `refundTotal`; si no cuadran, **acepta** la devolución y marca la diferencia sin rechazarla (igual que D8). El flag concreto (p. ej. `RETURN_MISMATCH`) se define en las Fases 6/9.
 
 ## 6. Inventario
 - El stock es la **suma de movimientos** (kardex), por tienda. `Product.stock` local es solo caché derivado.

@@ -93,3 +93,29 @@ Esta adenda corrige partes de la decisión original. D1–D12 siguen vigentes sa
 - Detección de PAN (algoritmo nuevo) y `plainText` sin caracteres de control (`POLICIES.md` §3).
 - Límites: `approvals.max(10)`, `TicketNumber.max(32)`, `SaleReview.flags` con `max` y valores únicos.
 - Devolución sin ticket: `saleItemId` opcional; `unitCost` y `taxRateBp` por línea; `approvedBy` exigido (`POLICIES.md` §5).
+
+## Adenda — Vuelta 2 (2026-11-30)
+
+Esta adenda se suma a la vuelta 1. D1–D12 siguen vigentes.
+
+### Devoluciones con reembolso 0
+- `Return.refunds` tiene `.max(10)` solo de forma y **no** `min(1)`. Una devolución puede reembolsar 0 (línea `{0,0,0}` por D7, o venta de total 0 por Q1). Lo detectó el data-integrity-guardian en el seguimiento.
+- El servidor compara Σ `refunds` con `refundTotal`. Si no cuadran, acepta la devolución y marca la diferencia, sin rechazarla (igual que D8). El flag concreto (p. ej. `RETURN_MISMATCH`) se define en las Fases 6/9.
+
+### `settlementIssues` valida sus entradas
+- `settlementIssues` valida sus entradas con `assertSafeInt`, igual que el resto de core.
+
+### Formatos de texto y versión (security, warning 3)
+- `barcode` y `sku`: ASCII imprimible `^[\x21-\x7E]+$`, con los largos ya definidos.
+- Claves y valores de `attributes`: `plainText(1, 30)` y `plainText(1, 60)`.
+- `coreVersion`: semver `^\d{1,4}\.\d{1,4}\.\d{1,6}(-[0-9A-Za-z.-]{1,32})?$`.
+
+### Límites conocidos de D10 (detección de PAN)
+- **Falsos positivos**: una referencia numérica legítima se rechaza en aproximadamente el 10 % de los casos con 13 dígitos, el 57 % con 16 y el 75 % con 19 o más. Afecta a transferencias bancarias y CCI, no a Yape ni Plin.
+  - Opción: probar Luhn solo en ventanas que empiecen por 2–6 (IIN). **Decide el usuario antes de la Fase 5**; hasta entonces se mantiene la regla actual.
+- **Evasiones intencionales que quedan** (no es una garantía): PAN dentro de un grupo de dígitos separado de otro por el texto; separadores de 4 o más caracteres; letras (categoría L) usadas como relleno.
+- Es una red de seguridad. La regla principal sigue siendo no capturar datos de tarjeta.
+
+### Diferido
+- `plainText` admite `\p{Cf}`. Se mantiene por árabe y hebreo (override bidi). Diferido.
+- Fase 3: verificar en Hermes el lookahead y `matchAll`. Si `normalize` no está disponible, el filtro de PAN debe fallar cerrado.
