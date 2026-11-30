@@ -1,0 +1,35 @@
+{
+  "name": "smartpos",
+  "version": "0.0.0",
+  "private": true,
+  "description": "smartpos: POS multi-país offline-first (monorepo)",
+  "engines": {
+    "node": ">=26.13 <27"
+  },
+  "packageManager": "pnpm@12.23.0",
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "test": "turbo run test",
+    "lint": "biome check .",
+    "format": "biome format --write .",
+    "typecheck": "turbo run typecheck",
+    "arch": "depcruise apps packages --config .dependency-cruiser.cjs",
+    "prepare": "husky",
+    "seed:test": "node tools/seed/generate.mjs --products=500 --days=3 --out=tools/seed/out/test.json",
+    "seed:demo": "node tools/seed/generate.mjs --products=2000 --days=30 --out=tools/seed/out/demo.json",
+    "seed:perf": "node tools/seed/generate.mjs --products=50000 --days=30 --out=tools/seed/out/perf.json"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.9",
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
+    "@types/node": "^26.6.11",
+    "dependency-cruiser": "^18.9.0",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.6.3",
+    "turbo": "^2.11.13",
+    "typescript": "6.0.3",
+    "vitest": "^5.1.2"
+  }
+}

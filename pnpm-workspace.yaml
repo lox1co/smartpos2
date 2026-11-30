@@ -1,0 +1,11 @@
+nodeLinker: hoisted
+packages:
+  - "apps/*"
+  - "packages/*"
+allowBuilds:
+  '@parcel/watcher': false
+  '@swc/core': true
+  esbuild: true
+permissions:
+  expo-sqlite:
+    skills: false
