@@ -30,7 +30,12 @@ export interface SaleCalc {
 export function calcSale(i: CalcSaleInput): SaleCalc {
   assertSafeInt('globalDiscount', i.globalDiscount, { min: 0 });
   const lists = i.lines.map((l) => lineAmount(l.unitPrice, l.qtyMilli));
-  const weights = i.lines.map((l, idx) => (lists[idx] as number) - l.lineDiscount);
+  const weights = i.lines.map((l, idx) => {
+    const weight = (lists[idx] as number) - l.lineDiscount;
+    if (weight < 0)
+      throw new RangeError(`línea ${idx + 1}: el descuento excede el importe de lista`);
+    return weight;
+  });
   const shares = allocateProportional(i.globalDiscount, weights);
 
   const lines = i.lines.map((l, idx): SaleLineResult => {

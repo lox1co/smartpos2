@@ -68,6 +68,28 @@ describe('calcSale', () => {
     ).toThrow(RangeError);
   });
 
+  it('descuento de línea mayor que su importe: error claro ANTES de prorratear', () => {
+    const ls = lines();
+    ls[1] = { unitPrice: 500, qtyMilli: 2000, lineDiscount: 1001, rateBp: 1800 }; // lista 1000
+    // Con global > 0 el prorrateo vería un peso negativo; debe fallar antes, con el mensaje de línea.
+    for (const globalDiscount of [0, 100]) {
+      expect(() => calcSale({ lines: ls, globalDiscount, pricesIncludeTax: true })).toThrow(
+        RangeError,
+      );
+      expect(() => calcSale({ lines: ls, globalDiscount, pricesIncludeTax: true })).toThrow(
+        /línea \d+: el descuento excede/,
+      );
+    }
+  });
+
+  it('descuento de línea igual al importe es válido (peso 0)', () => {
+    const ls = lines();
+    ls[1] = { unitPrice: 500, qtyMilli: 2000, lineDiscount: 1000, rateBp: 1800 };
+    const r = calcSale({ lines: ls, globalDiscount: 50, pricesIncludeTax: true });
+    expect(r.lines[1]?.globalDiscountShare).toBe(0);
+    expect(r.lines[1]?.base).toBe(0);
+  });
+
   it('invariante: Σ shares = globalDiscount', () => {
     const r = calcSale({ lines: lines(), globalDiscount: 777, pricesIncludeTax: false });
     expect(r.lines.reduce((s, l) => s + l.globalDiscountShare, 0)).toBe(777);

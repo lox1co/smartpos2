@@ -1,4 +1,16 @@
-/** Parseo de decimales localizados sin float (interno). */
+import { assertSafeInt } from './int';
+
+/** Decimales localizados sin float (interno). */
+
+/** Entero escalado a texto decimal exacto: (-350, 2) -> "-3.50". */
+export function toDecimalString(n: number, digits: number): string {
+  assertSafeInt('n', n);
+  const sign = n < 0 ? '-' : '';
+  const abs = String(Math.abs(n));
+  if (digits === 0) return sign + abs;
+  const padded = abs.padStart(digits + 1, '0');
+  return `${sign}${padded.slice(0, -digits)}.${padded.slice(-digits)}`;
+}
 
 interface Separators {
   decimal: string;
@@ -35,8 +47,10 @@ const WHITESPACE = /[\s  ]/g;
 export function parseScaled(input: string, locale: string, digits: number): number | null {
   const { decimal, group, pattern } = separatorsFor(locale);
   const s = input.replace(WHITESPACE, '');
-  const m = pattern.exec(s.includes(decimal) ? s : s + decimal);
-  if (!m) return null;
+  const hasDecimal = s.includes(decimal);
+  const m = pattern.exec(hasDecimal ? s : s + decimal);
+  // Un separador decimal sin dígitos ("12.") es una entrada incompleta.
+  if (!m || (hasDecimal && m[2] === '')) return null;
   const frac = m[2] as string;
   const n = Number((m[1] as string).replaceAll(group, '') + frac.padEnd(digits, '0'));
   return frac.length > digits || !Number.isSafeInteger(n) ? null : n;

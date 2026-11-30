@@ -1,5 +1,5 @@
-import { parseScaled } from './decimal';
-import { assertSafeInt, mulDivRound, toDecimalString } from './int';
+import { parseScaled, toDecimalString } from './decimal';
+import { assertSafeInt, mulDivRound } from './int';
 
 export const QTY_SCALE = 1000;
 

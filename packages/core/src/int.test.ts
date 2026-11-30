@@ -14,6 +14,13 @@ describe('assertSafeInt', () => {
     expect(() => assertSafeInt('x', -1, { min: 0 })).toThrow(RangeError);
     expect(() => assertSafeInt('x', 0, { min: 0 })).not.toThrow();
   });
+  it('respeta max', () => {
+    expect(() => assertSafeInt('rateBp', 10001, { max: 10000 })).toThrow(RangeError);
+    expect(() => assertSafeInt('rateBp', 10000, { max: 10000 })).not.toThrow();
+    expect(() => assertSafeInt('rateBp', 5, { min: 0, max: 10 })).not.toThrow();
+    expect(() => assertSafeInt('rateBp', -1, { min: 0, max: 10 })).toThrow(/rateBp/);
+    expect(() => assertSafeInt('rateBp', 11, { min: 0, max: 10 })).toThrow(/rateBp/);
+  });
   it('incluye el nombre en el mensaje', () => {
     expect(() => assertSafeInt('unitPrice', 1.5)).toThrow(/unitPrice/);
   });

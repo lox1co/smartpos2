@@ -29,9 +29,12 @@ describe('quantity', () => {
     expect(parseQtyMilli(input, loc)).toBe(expected);
   });
 
-  it.each([['1.2345'], ['-1'], [''], ['abc']])('parseQtyMilli(%j) = null', (input) => {
-    expect(parseQtyMilli(input, 'es-PE')).toBeNull();
-  });
+  it.each([['1.2345'], ['-1'], [''], ['abc'], ['1.'], ['0.']])(
+    'parseQtyMilli(%j) = null',
+    (input) => {
+      expect(parseQtyMilli(input, 'es-PE')).toBeNull();
+    },
+  );
 
   it('formatQty', () => {
     expect(formatQty(250, 'es-PE')).toBe('0.25');

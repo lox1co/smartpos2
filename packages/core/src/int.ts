@@ -1,11 +1,18 @@
 /** Aritmética entera segura (interno: no se reexporta desde index). */
 
-export function assertSafeInt(name: string, v: number, opts?: { min?: number }): void {
+export function assertSafeInt(
+  name: string,
+  v: number,
+  opts?: { min?: number; max?: number },
+): void {
   if (!Number.isSafeInteger(v)) {
     throw new RangeError(`${name} debe ser un entero seguro (recibido ${String(v)})`);
   }
   if (opts?.min !== undefined && v < opts.min) {
     throw new RangeError(`${name} debe ser >= ${opts.min} (recibido ${v})`);
+  }
+  if (opts?.max !== undefined && v > opts.max) {
+    throw new RangeError(`${name} debe ser <= ${opts.max} (recibido ${v})`);
   }
 }
 
@@ -75,14 +82,4 @@ export function sumInts(name: string, values: readonly number[]): number {
   for (const v of values) total += v;
   assertSafeInt(name, total);
   return total;
-}
-
-/** Entero escalado a texto decimal exacto: (-350, 2) -> "-3.50". */
-export function toDecimalString(n: number, digits: number): string {
-  assertSafeInt('n', n);
-  const sign = n < 0 ? '-' : '';
-  const abs = String(Math.abs(n));
-  if (digits === 0) return sign + abs;
-  const padded = abs.padStart(digits + 1, '0');
-  return `${sign}${padded.slice(0, -digits)}.${padded.slice(-digits)}`;
 }

@@ -1,4 +1,5 @@
 import { assertSafeInt, mulDivRound, sumInts } from './int';
+import { BP_SCALE } from './money';
 import { lineAmount } from './quantity';
 
 export interface CalcLineInput {
@@ -25,8 +26,7 @@ export function calcLine(i: CalcLineInput): LineResult {
   assertSafeInt('unitPrice', i.unitPrice, { min: 0 });
   assertSafeInt('qtyMilli', i.qtyMilli, { min: 0 });
   assertSafeInt('lineDiscount', i.lineDiscount, { min: 0 });
-  assertSafeInt('rateBp', i.rateBp, { min: 0 });
-  if (i.rateBp > 10000) throw new RangeError('rateBp debe ser <= 10000');
+  assertSafeInt('rateBp', i.rateBp, { min: 0, max: BP_SCALE });
   const extra = i.extraDiscount ?? 0;
   assertSafeInt('extraDiscount', extra, { min: 0 });
 
@@ -36,10 +36,10 @@ export function calcLine(i: CalcLineInput): LineResult {
   const base = listAmount - discount;
 
   if (i.pricesIncludeTax) {
-    const net = mulDivRound(base, 10000, 10000 + i.rateBp);
+    const net = mulDivRound(base, BP_SCALE, BP_SCALE + i.rateBp);
     return { listAmount, discount, base, net, tax: base - net, gross: base, rateBp: i.rateBp };
   }
-  const tax = mulDivRound(base, i.rateBp, 10000);
+  const tax = mulDivRound(base, i.rateBp, BP_SCALE);
   return { listAmount, discount, base, net: base, tax, gross: base + tax, rateBp: i.rateBp };
 }
 
@@ -60,30 +60,30 @@ export interface LinesSummary {
 
 export function sumLines(lines: readonly LineResult[]): LinesSummary {
   const byRate = new Map<number, TaxBreakdownEntry>();
+  let subtotal = 0;
+  let taxTotal = 0;
+  let grossTotal = 0;
+  let discountTotal = 0;
   for (const l of lines) {
+    subtotal += l.net;
+    taxTotal += l.tax;
+    grossTotal += l.gross;
+    discountTotal += l.discount;
     const e = byRate.get(l.rateBp) ?? { rateBp: l.rateBp, net: 0, tax: 0, gross: 0 };
     e.net += l.net;
     e.tax += l.tax;
     e.gross += l.gross;
     byRate.set(l.rateBp, e);
   }
+  assertSafeInt('subtotal', subtotal);
+  assertSafeInt('taxTotal', taxTotal);
+  assertSafeInt('grossTotal', grossTotal);
+  assertSafeInt('discountTotal', discountTotal);
   return {
-    subtotal: sumInts(
-      'subtotal',
-      lines.map((l) => l.net),
-    ),
-    taxTotal: sumInts(
-      'taxTotal',
-      lines.map((l) => l.tax),
-    ),
-    grossTotal: sumInts(
-      'grossTotal',
-      lines.map((l) => l.gross),
-    ),
-    discountTotal: sumInts(
-      'discountTotal',
-      lines.map((l) => l.discount),
-    ),
+    subtotal,
+    taxTotal,
+    grossTotal,
+    discountTotal,
     taxBreakdown: [...byRate.values()].sort((a, b) => b.rateBp - a.rateBp),
   };
 }

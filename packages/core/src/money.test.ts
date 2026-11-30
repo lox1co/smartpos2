@@ -65,6 +65,9 @@ describe('parseMoney', () => {
     ['-5', 'PEN', 'es-PE'],
     ['12.345', 'PEN', 'es-PE'],
     ['1e3', 'PEN', 'es-PE'],
+    ['12.', 'PEN', 'es-PE'],
+    ['12,', 'EUR', 'es-ES'],
+    ['3.', 'CLP', 'es-CL'],
   ])('devuelve null con %j', (input, cur, loc) => {
     expect(parseMoney(input, cur, loc)).toBeNull();
   });

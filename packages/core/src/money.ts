@@ -1,5 +1,8 @@
-import { parseScaled } from './decimal';
-import { assertSafeInt, mulDivRound, toDecimalString } from './int';
+import { parseScaled, toDecimalString } from './decimal';
+import { assertSafeInt, mulDivRound } from './int';
+
+/** Puntos básicos: 10000 = 100 % (1800 = 18 %). */
+export const BP_SCALE = 10000;
 
 interface Entry {
   fmt: Intl.NumberFormat;
@@ -34,5 +37,5 @@ export function parseMoney(input: string, currency: string, locale: string): num
 }
 
 export function percentOfBp(amount: number, bp: number): number {
-  return mulDivRound(amount, bp, 10000);
+  return mulDivRound(amount, bp, BP_SCALE);
 }
