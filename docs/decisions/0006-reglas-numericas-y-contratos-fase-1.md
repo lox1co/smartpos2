@@ -47,3 +47,49 @@ Arquitectura:
 - El costo en unidades menores y neto obliga a convertir en la UI y en los reportes de margen; no se muestra costo con impuesto.
 - Las devoluciones parciales no aplican redondeo; el ajuste de efectivo solo se reembolsa en la devolución total (`Return.roundingAdjustment`). Hay que probarlo en el test de devoluciones.
 - El PAN se detecta por heurística (Luhn sobre 13–19 dígitos); es una red de seguridad, no un sustituto de no capturar datos de tarjeta.
+
+## Adenda — Vuelta 1 (2026-11-30)
+
+Esta adenda corrige partes de la decisión original. D1–D12 siguen vigentes salvo lo que aquí se indica. Las decisiones del usuario del 2026-11-30 son **Q1 = A** y **Q2 = (a)**.
+
+### Corrección de D7 (fórmula de devoluciones parciales)
+- La fórmula original acumulaba el **net**. Con G=4, N=3, S=5, prev=2, q=1 daba impuesto {1, −1, 0}. El data-integrity-guardian lo detectó en 4 799 casos y Zod lo habría rechazado.
+- Nueva fórmula: se acumulan **gross** e **impuesto**, con el impuesto proporcional al gross. `T = G − N`, `Gc(x) = round(G·x/S)`, `Tc(x) = G = 0 ? 0 : round(T·Gc(x)/G)`, `gross_k = Gc(prev+q) − Gc(prev)`, `tax_k = Tc(prev+q) − Tc(prev)`, `net_k = gross_k − tax_k`.
+- Verificación: G=4, N=3, S=5, prev=2, q=1 → {0,0,0}. Con S=5000 y q=1000 ×5 → gross [1,1,0,1,1], tax [0,1,0,0,0], net [1,0,0,1,1]. G=0 → 0. `net > gross` → RangeError. `returnableQty(1000, 2000)` → RangeError. Los valores de los tests anteriores no cambian.
+- Propiedad (tests): 2 000 líneas, `0 ≤ tax ≤ gross`, sumas exactas.
+
+### CASH_NOT_NEEDED
+- Antes, `settlePayments` devolvía `NON_CASH_OVERPAY` si el no efectivo ya cubría el total con línea `CASH`. Ahora:
+  - No efectivo = total exacto y hay línea `CASH` → `CASH_NOT_NEEDED` (`SettleError`). Ej.: `[CARD 2150, cash 500]`.
+  - No efectivo > total → `NON_CASH_OVERPAY`. Ej.: `[CARD 3000]` con total 2150.
+- En el cable, `settlementIssues` usa `SUM_MISMATCH`, `NON_CASH_OVERPAY`, `MULTIPLE_CASH` y `CHANGE_MISMATCH`, en ese orden. Ej.: `[no efectivo 2000]` → `[SUM_MISMATCH]`; `[no efectivo 3000]` → `[SUM_MISMATCH, NON_CASH_OVERPAY]`.
+
+### Q1 — venta con total 0 sin pagos
+- Un total 0 sin pagos es válido. `settlePayments(0, [])` → ok `{payments: [], change: 0}`. `settlePayments(0, [algo])` → `NOTHING_DUE`. `settlePayments(>0, [])` → `EMPTY`. `settlementIssues(0, [])` → `[]`.
+- En el cable, `payments` pasa de 1..10 a **0..10**. La regla "vacío ⇔ total = 0" no va en Zod: depende de la aritmética y, según D8, la venta se acepta y se marca `PAYMENT_MISMATCH`.
+- Redondeo en efectivo: un total positivo nunca baja a 0. DOWN(7, 10) → {7, 0}; NEAREST(4, 10) → {4, 0}; NEAREST(5, 10) → {10, +5}; DOWN(10, 10) → {10, 0}; total 0 → {0, 0}.
+
+### Q2 — signo estricto por tipo de movimiento (opción a)
+- Entrada (> 0): `OPENING`, `PURCHASE`, `SALE_VOID`, `RETURN_CUSTOMER`.
+- Salida (< 0): `SALE`, `RETURN_SUPPLIER`, `ADJ_DAMAGE`, `ADJ_EXPIRED`, `ADJ_LOSS`, `ADJ_INTERNAL_USE`.
+- Cualquier signo distinto de 0: `ADJ_ERROR`, `ADJ_OTHER`, `ADJ_COUNT`.
+- Se valida en `StockAdjustmentSchema` y `StockMovementSchema`.
+
+### Descartado: `strictObject`
+- No se adopta `z.strictObject` en `contracts`. Es decisión final. Se mantiene el comportamiento por defecto de `z.object`: las claves desconocidas se descartan al parsear.
+
+### Diferido
+- Locale y Timezone validados con `Intl` → Fase 3. Verificar en Hermes `normalize('NFKC')`, `\p{…}` con la bandera `/u`, `formatToParts` y `resolvedOptions`.
+- Claves de `attributes` (formato y conteo) → Fase 4.
+- Límites de body y tamaño del push (20 × 50 000 líneas; body de Express de 100 KB) → Fases 2 y 6.
+- `SUPPLIER_UPSERTED` → Fase 8.
+- Precio de la devolución sin ticket → Fase 9.
+
+### Otros cambios de la vuelta 1
+- `lineNo` en `SaleItem` (1..500, único por venta).
+- UUID v7 del cliente en las entidades que se crean offline (lista en `DOMAIN.md`).
+- `SyncMeta` en `Unit` y `TaxRate`.
+- Refines de `ProductUpserted` (una sola variante `isDefault`, `productId` coincidente, ids únicos) y de `CustomerPaymentRecorded` (`kind !== 'STORE_CREDIT'`).
+- Detección de PAN (algoritmo nuevo) y `plainText` sin caracteres de control (`POLICIES.md` §3).
+- Límites: `approvals.max(10)`, `TicketNumber.max(32)`, `SaleReview.flags` con `max` y valores únicos.
+- Devolución sin ticket: `saleItemId` opcional; `unitCost` y `taxRateBp` por línea; `approvedBy` exigido (`POLICIES.md` §5).
