@@ -23,6 +23,8 @@ export function applyCashRounding(
   const r = total % incrementMinor;
   const roundUp = mode === 'NEAREST' && r >= incrementMinor - r;
   const rounded = total - r + (roundUp ? incrementMinor : 0);
+  // Un total positivo nunca baja a 0.
+  if (rounded === 0) return { total, roundingAdjustment: 0 };
   return { total: rounded, roundingAdjustment: rounded - total };
 }
 

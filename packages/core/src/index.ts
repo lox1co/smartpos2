@@ -8,10 +8,13 @@ export {
 } from './cash-rounding';
 export { type CostInput, weightedAverageCost } from './cost';
 export { discountFromBp, exceedsDiscountLimit } from './discount';
-export { currencyDigits, formatMoney, parseMoney, percentOfBp } from './money';
+export { BP_SCALE, currencyDigits, formatMoney, parseMoney, percentOfBp } from './money';
 export {
   type SettledPayment,
   type SettleError,
+  type SettlementIssue,
+  type SettlementPaymentInput,
+  settlementIssues,
   settlePayments,
   type TenderInput,
 } from './payments';

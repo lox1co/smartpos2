@@ -1,5 +1,98 @@
 import { describe, expect, it } from 'vitest';
-import { settlePayments } from './payments';
+import { settlementIssues, settlePayments } from './payments';
+
+describe('settlePayments: casos nuevos', () => {
+  it('no-cash exactamente el total + línea de efectivo: CASH_NOT_NEEDED', () => {
+    expect(
+      settlePayments(2150, [
+        { cash: false, amount: 2150 },
+        { cash: true, amount: 500 },
+      ]),
+    ).toMatchObject({ ok: false, error: 'CASH_NOT_NEEDED' });
+  });
+
+  it('NON_CASH_OVERPAY queda solo para no-efectivo mayor al total (con o sin efectivo)', () => {
+    expect(
+      settlePayments(2150, [
+        { cash: false, amount: 2200 },
+        { cash: true, amount: 500 },
+      ]),
+    ).toMatchObject({ ok: false, error: 'NON_CASH_OVERPAY' });
+  });
+
+  describe('total 0 (Q1 = A)', () => {
+    it('total 0 sin pagos es válido', () => {
+      const r = settlePayments(0, []);
+      expect(r).toMatchObject({ ok: true });
+      if (!r.ok) return;
+      expect(r.value).toEqual({ payments: [], change: 0 });
+    });
+    it('total 0 con algún pago: NOTHING_DUE', () => {
+      expect(settlePayments(0, [{ cash: true, amount: 100 }])).toMatchObject({
+        ok: false,
+        error: 'NOTHING_DUE',
+      });
+      expect(settlePayments(0, [{ cash: false, amount: 100 }])).toMatchObject({
+        ok: false,
+        error: 'NOTHING_DUE',
+      });
+    });
+    it('total > 0 sin pagos sigue siendo EMPTY', () => {
+      expect(settlePayments(1, [])).toMatchObject({ ok: false, error: 'EMPTY' });
+    });
+  });
+});
+
+describe('settlementIssues', () => {
+  const cash = (amount: number, tendered?: number, change?: number) => ({
+    cash: true,
+    amount,
+    ...(tendered === undefined ? {} : { tendered }),
+    ...(change === undefined ? {} : { change }),
+  });
+  const other = (amount: number) => ({ cash: false, amount });
+
+  it('efectivo correcto con vuelto: sin incidencias', () => {
+    expect(settlementIssues(2150, [cash(2150, 5000, 2850)])).toEqual([]);
+  });
+  it('mixto correcto: sin incidencias', () => {
+    expect(settlementIssues(2150, [other(1000), cash(1150, 2000, 850)])).toEqual([]);
+  });
+  it('vuelto incorrecto: CHANGE_MISMATCH', () => {
+    expect(settlementIssues(2150, [cash(2150, 5000, 2800)])).toEqual(['CHANGE_MISMATCH']);
+  });
+  it('no-efectivo que no cubre el total: SUM_MISMATCH', () => {
+    expect(settlementIssues(2150, [other(2000)])).toEqual(['SUM_MISMATCH']);
+  });
+  it('no-efectivo sobre el total: SUM_MISMATCH y NON_CASH_OVERPAY (en ese orden)', () => {
+    expect(settlementIssues(2150, [other(3000)])).toEqual(['SUM_MISMATCH', 'NON_CASH_OVERPAY']);
+  });
+  it('dos líneas de efectivo: MULTIPLE_CASH', () => {
+    expect(settlementIssues(2150, [cash(1075, 1075, 0), cash(1075, 1075, 0)])).toEqual([
+      'MULTIPLE_CASH',
+    ]);
+  });
+  it('total > 0 sin pagos: SUM_MISMATCH (la regla vive en core, no en el esquema)', () => {
+    expect(settlementIssues(2150, [])).toEqual(['SUM_MISMATCH']);
+  });
+  it('[CARD 2150, efectivo 500] con total 2150: SUM_MISMATCH', () => {
+    expect(settlementIssues(2150, [other(2150), cash(500)])).toEqual(['SUM_MISMATCH']);
+  });
+  it('total 0 sin pagos: sin incidencias', () => {
+    expect(settlementIssues(0, [])).toEqual([]);
+  });
+  it('efectivo sin tendered/change no genera CHANGE_MISMATCH', () => {
+    expect(settlementIssues(2150, [cash(2150)])).toEqual([]);
+  });
+  it('varias incidencias respetan el orden fijo', () => {
+    expect(settlementIssues(2150, [other(3000), cash(100, 100, 5), cash(100, 100, 0)])).toEqual([
+      'SUM_MISMATCH',
+      'NON_CASH_OVERPAY',
+      'MULTIPLE_CASH',
+      'CHANGE_MISMATCH',
+    ]);
+  });
+});
 
 describe('settlePayments', () => {
   it('efectivo con vuelto', () => {
