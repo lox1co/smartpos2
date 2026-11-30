@@ -37,6 +37,6 @@ Expo SDK estable más nuevo: **58** (`expo@58.1.0`, RN 0.88, React 19.3.0, compi
 - **Fase 3 móvil**: pantalla de datos de prueba deshabilitada en release; deep links `smartpos://` nunca con tokens ni acciones sensibles.
 - **Fase 4/10**: añadir `CAMERA` y `BLUETOOTH_CONNECT/SCAN` (`neverForLocation`) solo cuando lleguen esas funciones.
 - **CI/supply chain**: fijar acciones de terceros por SHA (sobre todo `build.yml`), `eas-version` fijo, `issues.yml` con lista cerrada de áreas, proteger tags `v*`, considerar `minimumReleaseAge` en `pnpm-workspace.yaml`.
-- **Decisión del usuario pendiente**: acotar `Bash(pnpm *)` y `Bash(docker compose *)` en `.claude/settings.json` (permiten leer `.env` saltando la regla de Read) y cubrir variantes `.env.prod/.env.dev/.env.backup`.
+- **Hecho (usuario, 2026-11-29)**: acotar `Bash(pnpm *)` y `Bash(docker compose *)` en `.claude/settings.json` (permiten leer `.env` saltando la regla de Read) y cubrir variantes `.env.prod/.env.dev/.env.backup`.
 - Fase 11: confirmar que el AAB/APK release no trae `SYSTEM_ALERT_WINDOW` (`aapt dump permissions`).
 - El config plugin `with-windows-cmake` hace que `android/` generado dependa del SO; aceptable mientras `android/` siga ignorado.
