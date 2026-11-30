@@ -54,7 +54,7 @@ export const ReturnSchema = z
     reason: ReturnReasonSchema,
     note: ReasonTextSchema.optional(),
     items: z.array(ReturnItemSchema).min(1).max(500),
-    refunds: z.array(RefundSchema).min(1).max(10),
+    refunds: z.array(RefundSchema).max(10),
     refundTotal: MinorSchema,
     roundingAdjustment: SignedMinorSchema,
     approvedBy: IdSchema.optional(),

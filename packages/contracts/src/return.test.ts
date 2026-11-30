@@ -139,6 +139,27 @@ describe('ReturnSchema sin ticket (sin saleId, autorizada por gerente)', () => {
   });
 });
 
+describe('ReturnSchema: reembolsos (solo forma, sin aritmética)', () => {
+  it('devolución de una línea gratis ({0,0,0}) con refunds [] y refundTotal 0 PASA', () => {
+    const free = { ...item, net: 0, tax: 0, gross: 0 };
+    expect(
+      ReturnSchema.safeParse({ ...ret, items: [free], refunds: [], refundTotal: 0 }).success,
+    ).toBe(true);
+  });
+  it('refunds [] con refundTotal > 0 también PASA (el servidor marca la diferencia)', () => {
+    expect(ReturnSchema.safeParse({ ...ret, refunds: [], refundTotal: 1000 }).success).toBe(true);
+  });
+  it('refundTotal distinto de la suma de refunds PASA', () => {
+    expect(ReturnSchema.safeParse({ ...ret, refundTotal: 1 }).success).toBe(true);
+  });
+  it('refunds máximo 10', () => {
+    const many = (n: number) =>
+      Array.from({ length: n }, (_, i) => ({ ...refund, id: id(200 + i), amount: 100 }));
+    expect(ReturnSchema.safeParse({ ...ret, refunds: many(10) }).success).toBe(true);
+    expect(ReturnSchema.safeParse({ ...ret, refunds: many(11) }).success).toBe(false);
+  });
+});
+
 describe('ReturnSchema (común)', () => {
   it('motivo obligatorio y válido', () => {
     const { reason, ...rest } = ret;
