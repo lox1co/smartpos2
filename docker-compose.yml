@@ -9,7 +9,8 @@ services:
       POSTGRES_PASSWORD: pos
       POSTGRES_DB: pos_dev
     ports:
-      - "${POSTGRES_PORT:-5432}:5432"
+      # Solo localhost: el backend llega por localhost; nunca exponer Postgres a la LAN de la tienda.
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
