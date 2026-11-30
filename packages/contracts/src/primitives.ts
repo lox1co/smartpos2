@@ -8,6 +8,11 @@ export type Id = z.infer<typeof IdSchema>;
 export const ClientIdSchema = z.uuid({ version: 'v7' });
 export type ClientId = z.infer<typeof ClientIdSchema>;
 
+/** Versión de `@smartpos/core` en el snapshot de la venta (semver). */
+export const CoreVersionSchema = z
+  .string()
+  .regex(/^\d{1,4}\.\d{1,4}\.\d{1,6}(-[0-9A-Za-z.-]{1,32})?$/);
+
 /** Dinero en unidades menores, >= 0. */
 export const MinorSchema = z.int().nonnegative();
 /** Dinero en unidades menores, estrictamente positivo. */

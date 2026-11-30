@@ -40,8 +40,10 @@ export const TaxRateSchema = z
   });
 export type TaxRate = z.infer<typeof TaxRateSchema>;
 
-export const BarcodeSchema = z.string().min(1).max(48);
-export const SkuSchema = z.string().min(1).max(48);
+/** ASCII imprimible sin espacios. */
+const PRINTABLE_ASCII = /^[\x21-\x7E]+$/;
+export const BarcodeSchema = z.string().max(48).regex(PRINTABLE_ASCII);
+export const SkuSchema = z.string().max(48).regex(PRINTABLE_ASCII);
 
 export const ProductSchema = z
   .object({
@@ -63,7 +65,7 @@ export const ProductSchema = z
 export type Product = z.infer<typeof ProductSchema>;
 
 const AttributesSchema = z
-  .record(z.string().min(1).max(30), z.string().min(1).max(60))
+  .record(plainText(1, 30), plainText(1, 60))
   .refine((a) => Object.keys(a).length <= 5, 'Máximo 5 atributos');
 
 /** Todo producto tiene >= 1 variante con `isDefault = true` (D12). `price` null hereda del producto. */

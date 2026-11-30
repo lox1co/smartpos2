@@ -232,6 +232,31 @@ describe('SaleSchema', () => {
     const gap = [item, { ...item, id: id(21), lineNo: 7 }];
     expect(SaleSchema.safeParse({ ...sale, items: gap }).success).toBe(true);
   });
+  it.each(['0.0.0', '1.2.3-rc.1', '12.34.567890', '1.0.0-beta'])(
+    'coreVersion semver %s válida',
+    (v) => {
+      expect(SaleSchema.safeParse({ ...sale, coreVersion: v }).success).toBe(true);
+    },
+  );
+  it.each(['abc', '1.2', '1.2.3\x1B', '1.2.3 ', 'v1.2.3', '', '1.2.3-', '12345.0.0'])(
+    'coreVersion %j inválida',
+    (v) => {
+      expect(SaleSchema.safeParse({ ...sale, coreVersion: v }).success).toBe(false);
+    },
+  );
+  it('SaleReview.coreVersion usa la misma regla', () => {
+    const review = {
+      saleId: id(100),
+      number: 'A01-000123',
+      flags: ['TOTAL_MISMATCH'],
+      clientTotal: 1,
+      serverTotal: 2,
+      coreVersion: '1.2.3\x1B',
+      createdAt: 1,
+    };
+    expect(SaleReviewSchema.safeParse(review).success).toBe(false);
+    expect(SaleReviewSchema.safeParse({ ...review, coreVersion: '1.2.3' }).success).toBe(true);
+  });
   it('requiere coreVersion y moneda', () => {
     const { coreVersion, ...a } = sale;
     const { currency, ...b } = sale;

@@ -138,6 +138,30 @@ describe('ProductSchema', () => {
       expect(ProductSchema.safeParse({ ...product, name: bad }).success).toBe(false);
     }
   });
+  it.each([
+    ['con espacio', '7751 234'],
+    ['con ESC', '775\x1B1234'],
+    ['con á', '775á1234'],
+    ['con salto de línea', '775\n1234'],
+  ])('barcode %s inválido', (_n, barcode) => {
+    expect(ProductSchema.safeParse({ ...product, barcode }).success).toBe(false);
+    expect(ProductVariantSchema.safeParse({ ...variant, barcode }).success).toBe(false);
+  });
+  it.each([
+    ['con espacio', 'SKU 01'],
+    ['con ESC', 'SKU\x1B01'],
+    ['con á', 'SKUá01'],
+  ])('sku %s inválido', (_n, sku) => {
+    expect(ProductSchema.safeParse({ ...product, sku }).success).toBe(false);
+    expect(ProductVariantSchema.safeParse({ ...variant, sku }).success).toBe(false);
+  });
+  it.each(['7751234567890', 'SKU-01_A', 'A/B.1#2'])(
+    'barcode y sku ASCII imprimible %s válidos',
+    (v) => {
+      expect(ProductSchema.safeParse({ ...product, barcode: v, sku: v }).success).toBe(true);
+      expect(ProductVariantSchema.safeParse({ ...variant, barcode: v, sku: v }).success).toBe(true);
+    },
+  );
   it('recorta espacios del nombre', () => {
     expect(ProductSchema.parse({ ...product, name: '  Arroz  ' }).name).toBe('Arroz');
   });
@@ -172,6 +196,25 @@ describe('ProductVariantSchema', () => {
         attributes: { ['k'.repeat(30)]: 'v'.repeat(60) },
       }).success,
     ).toBe(true);
+  });
+  it('clave o valor de atributo con ESC (u otro control) inválido', () => {
+    expect(
+      ProductVariantSchema.safeParse({ ...variant, attributes: { 'Ta\x1Blla': 'M' } }).success,
+    ).toBe(false);
+    expect(
+      ProductVariantSchema.safeParse({ ...variant, attributes: { Talla: 'M\x1B' } }).success,
+    ).toBe(false);
+    expect(
+      ProductVariantSchema.safeParse({ ...variant, attributes: { Talla: 'M\nL' } }).success,
+    ).toBe(false);
+  });
+  it('clave o valor de atributo vacíos inválidos', () => {
+    expect(ProductVariantSchema.safeParse({ ...variant, attributes: { '': 'M' } }).success).toBe(
+      false,
+    );
+    expect(ProductVariantSchema.safeParse({ ...variant, attributes: { Talla: '' } }).success).toBe(
+      false,
+    );
   });
   it('requiere productId', () => {
     const { productId, ...rest } = variant;

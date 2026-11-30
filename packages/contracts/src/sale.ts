@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { PaymentSchema } from './payment';
 import {
   ClientIdSchema,
+  CoreVersionSchema,
   CurrencySchema,
   EpochMsSchema,
   IdSchema,
@@ -74,7 +75,7 @@ export const SaleSchema = z
     pricesIncludeTax: z.boolean(),
     cashRoundingMinor: MinorSchema,
     cashRoundingMode: CashRoundingModeSchema,
-    coreVersion: z.string().min(1).max(32),
+    coreVersion: CoreVersionSchema,
     globalDiscount: MinorSchema,
     globalDiscountReason: ReasonTextSchema.optional(),
     subtotal: MinorSchema,
@@ -108,7 +109,7 @@ export const SaleReviewSchema = z.object({
     .refine((f) => new Set(f).size === f.length, 'Banderas repetidas'),
   clientTotal: MinorSchema,
   serverTotal: MinorSchema,
-  coreVersion: z.string().min(1).max(32),
+  coreVersion: CoreVersionSchema,
   createdAt: EpochMsSchema,
 });
 export type SaleReview = z.infer<typeof SaleReviewSchema>;
