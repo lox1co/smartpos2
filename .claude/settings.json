@@ -18,8 +18,13 @@
       "Bash(git stash *)"
     ],
     "deny": [
-      "Read(./.env)",
-      "Read(./.env.*)",
+      "Read(./**/.env)",
+      "Read(./**/.env.local)",
+      "Read(./**/.env.*.local)",
+      "Read(./**/.env.development)",
+      "Read(./**/.env.staging)",
+      "Read(./**/.env.production)",
+      "Read(./**/.env.test)",
       "Read(./**/secrets/**)",
       "Bash(git push --force *)",
       "Bash(git push -f *)",
