@@ -83,6 +83,12 @@ export function settlementIssues(
   total: number,
   payments: readonly SettlementPaymentInput[],
 ): SettlementIssue[] {
+  assertSafeInt('total', total, { min: 0 });
+  for (const p of payments) {
+    assertSafeInt('amount', p.amount, { min: 0 });
+    if (p.tendered !== undefined) assertSafeInt('tendered', p.tendered, { min: 0 });
+    if (p.change !== undefined) assertSafeInt('change', p.change, { min: 0 });
+  }
   const issues: SettlementIssue[] = [];
   const sum = sumInts(
     'amount',

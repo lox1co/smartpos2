@@ -78,6 +78,14 @@ describe('settlementIssues', () => {
   it('[CARD 2150, efectivo 500] con total 2150: SUM_MISMATCH', () => {
     expect(settlementIssues(2150, [other(2150), cash(500)])).toEqual(['SUM_MISMATCH']);
   });
+  it('valida sus entradas: total o amount no enteros lanzan RangeError', () => {
+    expect(() => settlementIssues(1.5, [])).toThrow(RangeError);
+    expect(() => settlementIssues(1.5, [other(1)])).toThrow(RangeError);
+    expect(() => settlementIssues(2150, [other(10.5)])).toThrow(RangeError);
+    expect(() => settlementIssues(2150, [cash(10.5)])).toThrow(RangeError);
+    expect(() => settlementIssues(2150, [cash(2150, 5000.5, 2850)])).toThrow(RangeError);
+    expect(() => settlementIssues(Number.NaN, [])).toThrow(RangeError);
+  });
   it('total 0 sin pagos: sin incidencias', () => {
     expect(settlementIssues(0, [])).toEqual([]);
   });
